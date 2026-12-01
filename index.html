@@ -230,6 +230,14 @@
     background: transparent; color: var(--muted); cursor: pointer; }
   .bedsize button + button { border-left: 1px solid var(--line); }
   .bedsize button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 600; }
+  /* Which nights a room is used */
+  .nights { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .nights .nl { margin-right: 2px; }
+  .night { font: inherit; font-size: 13.5px; min-height: 34px; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--line); background: transparent; color: var(--muted); }
+  .night[aria-pressed="true"] { background: var(--sage); border-color: var(--sage); color: var(--surface); font-weight: 600; }
+  .night[aria-pressed="true"]::before { content: "✓ "; }
+  .rtotals .nightsum { flex-basis: 100%; }
   .room .rt-foot { justify-content: space-between; margin-top: 0; }
 
   @media (min-width: 960px) {
@@ -634,14 +642,24 @@ function save() {
     fb.updateDoc(planRef, upd).catch(e => setSync('Save failed (' + (e.code || e.message) + ')'));
   }
 }
+// Copy b's fields onto a, keeping a as the same object (so anything on screen holding it stays connected).
+function mergeInto(a, b) {
+  Object.keys(a).forEach(key => { if (!(key in b)) delete a[key]; });
+  return Object.assign(a, b);
+}
 function mergeList(arr, map) {
   const byId = {};
   arr.forEach(o => { byId[o.id] = o; });
   return Object.keys(map).map(k => {
     const src = clone(map[k]);
     const o = byId[k] || {};
-    Object.keys(o).forEach(key => { if (!(key in src)) delete o[key]; });
-    return Object.assign(o, src);
+    // The people someone brings keep their identity too, or a name box you're typing in loses its link.
+    if (Array.isArray(src.companions) && Array.isArray(o.companions)) {
+      const old = {};
+      o.companions.forEach(c => { old[c.id] = c; });
+      src.companions = src.companions.map(c => old[c.id] ? mergeInto(old[c.id], c) : c);
+    }
+    return mergeInto(o, src);
   }).sort((a, b) => (a.order || 0) - (b.order || 0));
 }
 function applyRemote(data) {
@@ -649,6 +667,8 @@ function applyRemote(data) {
   tables = mergeList(tables, data.tables || {});
   rooms = mergeList(rooms, data.rooms || {});
   last = { g: clone(data.guests || {}), t: clone(data.tables || {}), r: clone(data.rooms || {}) };
+  const a = document.activeElement;
+  if (a && a._sync) a._sync();
   renderSoon();
 }
 
@@ -1474,6 +1494,11 @@ function putInRoom(r, ids) {
 const bedsNeeded = (people) => people.filter(p => p.age !== 'infant').length;
 // Rooms grouped by how many beds they have: how many single, double and triple rooms, and their beds.
 const ROOM_TYPES = [[1, 'single'], [2, 'double'], [3, 'triple']];
+// The nights a room can be booked for, and helpers to read them.
+const NIGHTS = [['fri', 'Fri → Sat'], ['sat', 'Sat → Sun']];
+const hasNight = (r, k) => !!(r.nights && r.nights[k]);
+const nightsText = (r) => NIGHTS.filter(([k]) => hasNight(r, k)).map(([, l]) => l).join(', ');
+const roomPeople = (r) => r.beds.filter(Boolean).length + (r.cots || []).length;
 function roomTypeTotals() {
   return ROOM_TYPES.map(([size, label]) => {
     const sameSize = rooms.filter(room => room.beds.length === size);
@@ -1495,6 +1520,14 @@ function renderRoomTotals() {
   const bedsItem = make('span');
   bedsItem.append(make('strong', null, String(takenBeds)), '/', make('strong', null, String(allBeds)), ' beds taken');
   box.appendChild(bedsItem);
+  // Per night: how many rooms are booked and how many people sleep there (handy for the hotel).
+  NIGHTS.forEach(([k, label]) => {
+    const booked = rooms.filter(r => hasNight(r, k));
+    const item = make('span', 'nightsum'), ppl = booked.reduce((n, r) => n + roomPeople(r), 0);
+    item.append(label + ': ', make('strong', null, String(booked.length)), ' ' + (booked.length === 1 ? 'room' : 'rooms') + ' · ',
+      make('strong', null, String(ppl)), ' ' + (ppl === 1 ? 'person' : 'people'));
+    box.appendChild(item);
+  });
 }
 // Change a room to n beds. Growing keeps everyone in their bed; shrinking keeps the first n people
 // and sends the rest back to Needs a room.
@@ -1614,6 +1647,20 @@ function renderRooms() {
     });
     card.appendChild(size);
 
+    const nights = make('div', 'nights');
+    nights.appendChild(make('span', 'nl', 'Nights'));
+    NIGHTS.forEach(([k, label]) => {
+      const b = make('button', 'night', label);
+      b.setAttribute('aria-pressed', String(hasNight(r, k)));
+      b.setAttribute('aria-label', label + ' night for ' + r.name);
+      b.addEventListener('click', () => {
+        r.nights = Object.assign({}, r.nights, { [k]: !hasNight(r, k) });
+        save(); render();
+      });
+      nights.appendChild(b);
+    });
+    card.appendChild(nights);
+
     const beds = make('div', 'beds');
     r.beds.forEach((pid, i) => {
       const p = pid ? idx[pid] : null;
@@ -1693,6 +1740,7 @@ function nameInput(value, placeholder, pid, g, onCommit) {
   i.setAttribute('enterkeyhint', 'done');
   if (pid) i.dataset.pid = pid;
   let timer = 0;
+  i._sync = () => onCommit(i.value.trim());
   const commit = () => { clearTimeout(timer); onCommit(i.value.trim()); fillWho(g); save(); };
   i.addEventListener('input', () => { onCommit(i.value.trim()); fillWho(g); clearTimeout(timer); timer = setTimeout(commit, 500); });
   i.addEventListener('change', commit);
@@ -1744,9 +1792,11 @@ function renderDetail(g) {
   d.appendChild(m);
 
   (g.companions || []).forEach((c, i) => {
+    // Look the person up when something happens, not when the screen was drawn.
+    const cur = () => (g.companions || []).find(x => x.id === c.id) || c;
     const r = make('div', 'person');
     const row = make('div', 'crow');
-    row.appendChild(nameInput(c.name, 'Person ' + (i + 1) + ' name', c.id, g, v => { c.name = v; }));
+    row.appendChild(nameInput(c.name, 'Person ' + (i + 1) + ' name', c.id, g, v => { cur().name = v; }));
     const rm = make('button', 'rm', '×');
     rm.title = 'Remove from the party';
     rm.setAttribute('aria-label', 'Remove ' + (c.name || 'person ' + (i + 1)) + ' from the party');
@@ -1759,7 +1809,7 @@ function renderDetail(g) {
     r.appendChild(row);
     const cp = make('div', 'pills');
     seatPills(cp, c.id);
-    agePills(cp, c.age || 'adult', v => { c.age = v; save(); render(); });
+    agePills(cp, c.age || 'adult', v => { cur().age = v; save(); render(); });
     r.appendChild(cp);
     d.appendChild(r);
   });
@@ -1923,6 +1973,10 @@ function editingInline() {
   const a = document.activeElement;
   return !!(a && a.tagName === 'INPUT' && a.closest('#list'));
 }
+document.addEventListener('click', e => {
+  const a = document.activeElement;
+  if (a && a.tagName === 'INPUT' && a.closest('#list') && !(e.target.closest && e.target.closest('input'))) a.blur();
+}, true);
 let pointerDown = false;
 document.addEventListener('pointerdown', () => { pointerDown = true; }, true);
 ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => {
@@ -1976,9 +2030,13 @@ $('btn-print').addEventListener('click', () => {
   if (rooms.length) {
     h += '<div class="brk"></div><h2>Rooms</h2><p>' +
       roomTypeTotals().map(type => plural(type.rooms, type.label + ' room', type.label + ' rooms')).join(' · ') +
-      ' · ' + plural(rooms.reduce((sum, room) => sum + room.beds.length, 0), 'bed', 'beds') + ' in total</p>';
+      ' · ' + plural(rooms.reduce((sum, room) => sum + room.beds.length, 0), 'bed', 'beds') + ' in total</p><p>' +
+      NIGHTS.map(([k, label]) => { const b = rooms.filter(r => hasNight(r, k));
+        return esc(label) + ': ' + plural(b.length, 'room', 'rooms') + ', ' + plural(b.reduce((n, r) => n + roomPeople(r), 0), 'person', 'people'); })
+        .join(' · ') + '</p>';
     rooms.forEach(r => {
-      h += '<div class="ptable"><h3>' + esc(r.name) + ' · ' + r.beds.length + (r.beds.length === 1 ? ' bed' : ' beds') + '</h3><ol>';
+      h += '<div class="ptable"><h3>' + esc(r.name) + ' · ' + r.beds.length + (r.beds.length === 1 ? ' bed' : ' beds') +
+        (nightsText(r) ? ' · ' + esc(nightsText(r)) : ' · no nights set') + '</h3><ol>';
       r.beds.forEach(pid => {
         const p = pid ? idx[pid] : null;
         h += '<li>' + (p ? esc(p.name) + (p.age === 'kid' ? ' (kid)' : '') : '—') + '</li>';
@@ -1991,7 +2049,7 @@ $('btn-print').addEventListener('click', () => {
   const rows = activeGuests().flatMap(party).map(p => {
     const s = seatOf(p.id), rm = roomOf(p.id);
     return { name: p.name, party: p.main ? '' : fullName(p.guest),
-      table: s ? s.table.name : '', seat: s ? s.index + 1 : '', room: rm ? rm.room.name + (rm.cot ? ' (cot)' : '') : '',
+      table: s ? s.table.name : '', seat: s ? s.index + 1 : '', room: rm ? rm.room.name + (rm.cot ? ' (cot)' : '') + (nightsText(rm.room) ? ' · ' + nightsText(rm.room).replace(/ → /g, '–') : '') : '',
       age: p.age === 'adult' ? '' : (p.age === 'infant' ? 'infant' : 'kid'),
       rsvp: rsvp(p.guest) === 'yes' ? 'coming' : '' };
   }).sort((a, b) => a.name.localeCompare(b.name, 'hr'));
