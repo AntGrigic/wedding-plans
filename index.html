@@ -224,6 +224,12 @@
     border-radius: 10px; padding: 2px 0; }
   .cots.target { outline: 2px solid var(--sage); outline-offset: 3px; color: var(--sage); }
   .rsum { font-size: 12.5px; color: var(--muted); }
+  /* Single / double / triple switch on each room */
+  .bedsize { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .bedsize button { flex: 1; min-height: 36px; font: inherit; font-size: 13.5px; padding: 6px 4px; border: 0;
+    background: transparent; color: var(--muted); cursor: pointer; }
+  .bedsize button + button { border-left: 1px solid var(--line); }
+  .bedsize button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 600; }
   .room .rt-foot { justify-content: space-between; margin-top: 0; }
 
   @media (min-width: 960px) {
@@ -1490,10 +1496,23 @@ function renderRoomTotals() {
   bedsItem.append(make('strong', null, String(takenBeds)), '/', make('strong', null, String(allBeds)), ' beds taken');
   box.appendChild(bedsItem);
 }
+// Change a room to n beds. Growing keeps everyone in their bed; shrinking keeps the first n people
+// and sends the rest back to Needs a room.
 function setBeds(r, n) {
-  const kept = r.beds.filter(Boolean);
-  r.beds = kept.slice(0, n).concat(new Array(Math.max(0, n - kept.length)).fill(null));
+  if (n >= r.beds.length) r.beds = r.beds.concat(new Array(n - r.beds.length).fill(null));
+  else {
+    const kept = r.beds.filter(Boolean);
+    r.beds = kept.slice(0, n).concat(new Array(Math.max(0, n - kept.length)).fill(null));
+  }
   r.size = n;
+}
+function changeBeds(r, n) {
+  if (n === r.beds.length) return;
+  const idx = personIndex();
+  const out = r.beds.filter(Boolean).slice(n).map(pid => idx[pid] ? idx[pid].name : 'someone');
+  if (out.length && !confirm('Make ' + r.name + ' a ' + ROOM_TYPES[n - 1][1] + ' room? ' + out.join(', ') +
+    (out.length > 1 ? ' go' : ' goes') + ' back to Needs a room.')) return;
+  setBeds(r, n); save(); render();
 }
 function roomMenu(r) {
   sheet(r.name, (box, close) => {
@@ -1582,6 +1601,18 @@ function renderRooms() {
     nm.addEventListener('click', () => roomMenu(r));
     head.append(nm, make('span', 'rmeta', used + ' / ' + plural(n, 'bed', 'beds')));
     card.appendChild(head);
+
+    const size = make('div', 'bedsize');
+    size.setAttribute('role', 'group');
+    size.setAttribute('aria-label', 'Room type for ' + r.name);
+    ROOM_TYPES.forEach(([k, label]) => {
+      const b = make('button', null, label.charAt(0).toUpperCase() + label.slice(1));
+      b.title = plural(k, 'bed', 'beds');
+      b.setAttribute('aria-pressed', String(n === k));
+      b.addEventListener('click', () => changeBeds(r, k));
+      size.appendChild(b);
+    });
+    card.appendChild(size);
 
     const beds = make('div', 'beds');
     r.beds.forEach((pid, i) => {
