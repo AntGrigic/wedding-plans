@@ -779,9 +779,16 @@ const activeGuests = () => guests.filter(g => !isOut(g));
 // The stored object behind a person (the guest itself or one of their companions), for flags like inRoom.
 const refOf = (g, pid) => pid === g.id ? g : (g.companions || []).find(c => c.id === pid);
 function setRsvp(g, v) {
+  const a = document.activeElement;
+  if (a && a.tagName === 'INPUT') a.blur();  // finish any name being typed first
   g.rsvp = v;
   if (v !== 'pending') g.called = true;
   if (v === 'no') party(g).forEach(p => { unseatPerson(p.id); unroomPerson(p.id); });
+  // If the answer moves them out of the group on screen, close them and let the list update right away.
+  if (view === 'guests' && !passesFilter(g)) {
+    delete open[g.id];
+    toast(fullName(g) + ' → ' + { pending: 'No answer', yes: 'Coming', no: 'Not coming' }[v]);
+  }
   save(); render();
 }
 function tablesOf(g) {
@@ -1860,9 +1867,8 @@ function renderGuests() {
   });
   document.querySelectorAll('#view-guests .chip').forEach(c => { c.querySelector('.n').textContent = cnt[c.dataset.filter]; });
 
-  // A guest you have open stays on screen even if your change moves them out of the current filter.
   const shown = guests.filter(g => {
-    if (!passesFilter(g) && !open[g.id]) return false;
+    if (!passesFilter(g)) return false;
     if (query) {
       const hay = (fullName(g) + ' ' + (g.companions || []).map(c => c.name).join(' ')).toLowerCase();
       if (!hay.includes(query)) return false;
