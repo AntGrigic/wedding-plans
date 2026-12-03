@@ -231,12 +231,13 @@
   .bedsize button + button { border-left: 1px solid var(--line); }
   .bedsize button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 600; }
   /* Which nights a room is used */
-  .nights { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
-  .nights .nl { margin-right: 2px; }
-  .night { font: inherit; font-size: 13.5px; min-height: 34px; padding: 5px 12px; border-radius: 999px; cursor: pointer;
-    border: 1px solid var(--line); background: transparent; color: var(--muted); }
-  .night[aria-pressed="true"] { background: var(--sage); border-color: var(--sage); color: var(--surface); font-weight: 600; }
-  .night[aria-pressed="true"]::before { content: "✓ "; }
+  .nights { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 4px 6px; font-size: 13px; color: var(--muted); }
+  .nights .nl { grid-column: 1 / -1; }
+  .night { min-width: 0; white-space: nowrap; font: inherit; font-size: 13.5px; min-height: 36px; padding: 5px 8px; border-radius: 999px;
+    cursor: pointer; border: 1px solid var(--line); background: transparent; color: var(--muted); }
+  .night::before { content: "✓"; display: inline-block; width: 1.1em; visibility: hidden; }
+  .night[aria-pressed="true"] { background: var(--sage); border-color: var(--sage); color: var(--surface); }
+  .night[aria-pressed="true"]::before { visibility: visible; }
   .rtotals .nightsum { flex-basis: 100%; }
   .room .rt-foot { justify-content: space-between; margin-top: 0; }
 
