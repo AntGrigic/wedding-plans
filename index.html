@@ -273,6 +273,52 @@
     z-index: 60; max-width: calc(100vw - 32px); padding: 10px 14px; border-radius: 10px; background: var(--ink); color: var(--paper);
     font-size: 14px; box-shadow: 0 8px 24px rgba(20,12,14,.25); }
 
+  /* ---- final list: who goes where (A okupljanje, S sala, R ručak) ---- */
+  .evtotals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 6px; }
+  .evt { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px; min-width: 0; }
+  .evt .top { display: flex; align-items: center; gap: 7px; }
+  .evt .num { font-family: "Instrument Serif", Georgia, serif; font-size: 32px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .evt .lbl { font-size: 12.5px; color: var(--muted); line-height: 1.25; margin-top: 4px; overflow-wrap: anywhere; }
+  .evt .more { font-size: 12px; color: var(--muted); }
+  .flegend { font-size: 12.5px; color: var(--muted); margin: 4px 0 2px; }
+  .fcard { padding: 10px 12px 12px; }
+  .fhead { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .fhead .nm { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 15.5px; overflow-wrap: anywhere; }
+  .fhead .all { font-size: 12px; color: var(--muted); }
+  .fpeople { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fp { flex: 1 1 230px; max-width: 100%; display: flex; align-items: center; gap: 6px; min-width: 0;
+    padding: 5px 6px 5px 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+  .fp .pn { flex: 1 1 auto; min-width: 0; display: block; text-align: left; font: inherit; color: var(--ink); background: none;
+    border: 0; padding: 4px 6px; border-radius: 9px; cursor: pointer; }
+  .fp .pn .n { font-size: 14.5px; overflow-wrap: anywhere; }
+  .fp .pn .n small { font-size: 11px; color: var(--gold); margin-left: 4px; }
+  .fp .pn .note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    font-size: 12.5px; color: var(--muted); font-style: italic; line-height: 1.3; margin-top: 1px; }
+  .fp .pn .add { margin-left: 6px; font-size: 12px; color: var(--muted); opacity: .75; white-space: nowrap; }
+  .evs { display: flex; gap: 4px; flex: 0 0 auto; }
+  .ev { width: 32px; height: 32px; border-radius: 50%; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    border: 1.5px solid var(--line); background: transparent; color: var(--muted); display: grid; place-items: center; padding: 0; }
+  .ev[aria-pressed="true"] { color: var(--surface); }
+  .ev.a[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); }
+  .ev.s[aria-pressed="true"] { background: var(--claret); border-color: var(--claret); }
+  .ev.r[aria-pressed="true"] { background: var(--sage); border-color: var(--sage); }
+  .ev.mixed { border-style: dashed; color: var(--ink); }
+  .evt .ev { width: 26px; height: 26px; font-size: 12px; cursor: default; }
+  .sheet textarea { width: 100%; min-height: 110px; resize: vertical; font: inherit; font-size: 16px; color: var(--ink);
+    background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+  .sheet textarea:focus-visible { outline: 2px solid var(--claret); outline-offset: 2px; }
+  .evrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .evbig { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 10px; font: inherit; font-size: 14px; text-align: left;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); cursor: pointer; }
+  .evbig .ev { pointer-events: none; flex: 0 0 auto; }
+  @media (max-width: 720px) {
+    .ev { width: 34px; height: 34px; }
+    .fp { flex-basis: 100%; padding: 3px 4px 3px 2px; }
+    .fcard { padding: 9px 10px 10px; }
+    .fhead { flex-wrap: wrap; row-gap: 4px; }
+    .evt { padding: 8px 9px; } .evt .num { font-size: 26px; } .evt .lbl { font-size: 12px; }
+  }
+
   /* ---- arrivals (wedding day) ---- */
   .bigcount { display: flex; align-items: baseline; gap: 8px; }
   .bigcount #a-in { font-family: "Instrument Serif", Georgia, serif; font-size: 64px; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -429,6 +475,7 @@
       <button id="tab-tables" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="3.6" r="1.5"/><circle cx="12" cy="20.4" r="1.5"/><circle cx="3.6" cy="12" r="1.5"/><circle cx="20.4" cy="12" r="1.5"/></svg><span>Tables</span></button>
       <button id="tab-rooms" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18.5V6.5"/><path d="M3 14h18v4.5"/><path d="M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.8"/></svg><span>Rooms</span></button>
       <button id="tab-arrivals" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20.5V4.5L14.5 3v18"/><path d="M14.5 5H19v15.5"/><path d="M3.5 20.5h17"/><circle cx="11.6" cy="12.5" r=".8" fill="currentColor"/></svg><span>Arrivals</span></button>
+      <button id="tab-final" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9.5 4V2.8h5V4"/><path d="m9 13 2.2 2.2L15.5 11"/></svg><span>Final</span></button>
       <button id="btn-print"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3.5h10V8"/><rect x="3" y="8" width="18" height="8.5" rx="2"/><path d="M7 13.5h10v7H7z"/></svg><span>Print</span></button>
     </div>
 
@@ -518,6 +565,23 @@
       </aside>
     </section>
 
+    <section id="view-final" hidden>
+      <div class="evtotals" id="ftotals"></div>
+      <div class="flegend">Counts are guests marked Coming; "+ no answer" are the ones still to confirm. Tap a name to add a note.</div>
+      <div class="gbar">
+        <div class="field"><input type="search" id="f-search" placeholder="Search names or notes" enterkeyhint="search"></div>
+        <div class="chips" role="group" aria-label="Show">
+          <button class="chip" data-ff="all" aria-pressed="true">Everyone<span class="n"></span></button>
+          <button class="chip" data-ff="yes" aria-pressed="false">Coming<span class="n"></span></button>
+          <button class="chip" data-ff="a" aria-pressed="false">A · okupljanje<span class="n"></span></button>
+          <button class="chip" data-ff="s" aria-pressed="false">S · sala<span class="n"></span></button>
+          <button class="chip" data-ff="r" aria-pressed="false">R · ručak<span class="n"></span></button>
+          <button class="chip" data-ff="note" aria-pressed="false">With a note<span class="n"></span></button>
+        </div>
+      </div>
+      <ul class="list" id="final"></ul>
+    </section>
+
     <section id="view-arrivals" hidden>
       <div class="bigcount"><span id="a-in">0</span><span class="of">of <strong id="a-total">0</strong> in the room</span></div>
       <div class="meter"><span id="a-bar"></span></div>
@@ -589,6 +653,7 @@ const SEED = [
 
 let guests = [], tables = [], rooms = [], filter = 'todo', query = '', open = {}, view = 'guests';
 let mode = 'local', fb = null, planRef = null, last = { g: {}, t: {}, r: {} };
+let ffilter = 'all', fquery = '';
 let afilter = 'waiting', aquery = '', pendingRender = false, focusPid = null, lastRemoteKey = '';
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -946,10 +1011,12 @@ function setView(v) {
   $('view-tables').hidden = v !== 'tables';
   $('view-rooms').hidden = v !== 'rooms';
   $('view-arrivals').hidden = v !== 'arrivals';
+  $('view-final').hidden = v !== 'final';
   $('tab-guests').setAttribute('aria-pressed', String(v === 'guests'));
   $('tab-tables').setAttribute('aria-pressed', String(v === 'tables'));
   $('tab-rooms').setAttribute('aria-pressed', String(v === 'rooms'));
   $('tab-arrivals').setAttribute('aria-pressed', String(v === 'arrivals'));
+  $('tab-final').setAttribute('aria-pressed', String(v === 'final'));
   document.querySelector('.wrap').classList.toggle('tables-view', v === 'tables' || v === 'rooms');
   render();
 }
@@ -957,6 +1024,13 @@ $('tab-guests').addEventListener('click', () => setView('guests'));
 $('tab-tables').addEventListener('click', () => setView('tables'));
 $('tab-rooms').addEventListener('click', () => setView('rooms'));
 $('tab-arrivals').addEventListener('click', () => setView('arrivals'));
+$('tab-final').addEventListener('click', () => setView('final'));
+document.querySelectorAll('#view-final .chip').forEach(c => c.addEventListener('click', () => {
+  ffilter = c.dataset.ff;
+  document.querySelectorAll('#view-final .chip').forEach(o => o.setAttribute('aria-pressed', String(o === c)));
+  render();
+}));
+$('f-search').addEventListener('input', function () { fquery = this.value.toLowerCase().trim(); render(); });
 document.querySelectorAll('#view-guests .chip').forEach(c => c.addEventListener('click', () => {
   filter = c.dataset.filter;
   guests.forEach(g => { delete open[g.id]; });
@@ -1916,6 +1990,172 @@ function renderGuests() {
   }
 }
 
+/* ---------------- final list: A okupljanje (Aquarius), S sala, R ručak ---------------- */
+const EVENTS = [['a', 'A', 'Okupljanje (Aquarius)'], ['s', 'S', 'Sala'], ['r', 'R', 'Ručak (next day)']];
+// Everyone who's coming is at the sala unless you switch it off; A and R start off.
+const evOn = (ref, k) => !!ref && (ref.ev && k in ref.ev ? !!ref.ev[k] : k === 's');
+function setEv(ref, k, on) {
+  ref.ev = { a: evOn(ref, 'a'), s: evOn(ref, 's'), r: evOn(ref, 'r'), [k]: on };
+}
+function evButton(k, letter, title, on, mixed) {
+  const b = make('button', 'ev ' + k + (mixed ? ' mixed' : ''), letter);
+  b.setAttribute('aria-pressed', String(on));
+  b.title = title;
+  b.setAttribute('aria-label', title);
+  return b;
+}
+function noteSheet(g, pid) {
+  const p = party(g).find(x => x.id === pid);
+  if (!p) return;
+  let ta;
+  sheet(p.name, (box, close) => {
+    ta = make('textarea');
+    ta.value = (refOf(g, pid) || {}).note || '';
+    ta.placeholder = 'Note, e.g. vegetarian, needs a ride, arrives late';
+    ta.setAttribute('aria-label', 'Note about ' + p.name);
+    let timer = 0;
+    const commit = () => {
+      clearTimeout(timer);
+      const ref = refOf(g, pid);
+      if (!ref) return;
+      const v = ta.value.trim();
+      if ((ref.note || '') === v) return;
+      if (v) ref.note = v; else delete ref.note;
+      save();
+    };
+    ta.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(commit, 600); });
+    ta.addEventListener('blur', commit);
+    box.appendChild(ta);
+    const row = make('div', 'evrow');
+    EVENTS.forEach(([k, letter, label]) => {
+      const ref = refOf(g, pid);
+      const b = make('button', 'evbig');
+      b.setAttribute('aria-pressed', String(evOn(ref, k)));
+      const dot = evButton(k, letter, label, evOn(ref, k));
+      dot.removeAttribute('aria-label');
+      b.append(dot, make('span', null, label));
+      b.addEventListener('click', () => {
+        const r = refOf(g, pid); if (!r) return;
+        setEv(r, k, !evOn(r, k));
+        dot.setAttribute('aria-pressed', String(evOn(r, k)));
+        b.setAttribute('aria-pressed', String(evOn(r, k)));
+        save(); render();
+      });
+      row.appendChild(b);
+    });
+    box.appendChild(row);
+    const done = make('button', 'close', 'Save note');
+    done.style.background = 'var(--claret)'; done.style.color = 'var(--surface)'; done.style.borderColor = 'var(--claret)';
+    done.addEventListener('click', () => { commit(); close(); render(); });
+    box.appendChild(done);
+    // Save whatever was typed if the sheet is closed another way.
+    const obs = new MutationObserver(() => { if (!box.isConnected) { commit(); obs.disconnect(); render(); } });
+    obs.observe(document.body, { childList: true });
+  });
+  ta.focus();  // straight away, so the phone keyboard opens with the tap
+}
+function renderFinal() {
+  const act = activeGuests();
+  const people = act.flatMap(g => party(g).map(p => Object.assign(p, { ref: refOf(g, p.id) })));
+
+  // Totals per event: confirmed (Coming) plus how many are still to confirm.
+  const tot = $('ftotals');
+  tot.innerHTML = '';
+  EVENTS.forEach(([k, letter, label]) => {
+    const on = people.filter(p => evOn(p.ref, k));
+    const yes = on.filter(p => rsvp(p.guest) === 'yes').length, maybe = on.length - yes;
+    const kids = on.filter(p => rsvp(p.guest) === 'yes' && p.age !== 'adult').length;
+    const card = make('div', 'evt');
+    const top = make('div', 'top');
+    top.append(evButton(k, letter, label, true), make('span', 'num', String(yes)));
+    card.append(top, make('div', 'lbl', label));
+    const more = [];
+    if (kids) more.push(kids + (kids === 1 ? ' child' : ' children'));
+    if (maybe) more.push('+' + maybe + ' no answer');
+    if (more.length) card.appendChild(make('div', 'more', more.join(' · ')));
+    tot.appendChild(card);
+  });
+
+  // Filter counts
+  const cnt = { all: act.length, yes: act.filter(g => rsvp(g) === 'yes').length,
+    a: 0, s: 0, r: 0, note: 0 };
+  act.forEach(g => {
+    const ps = party(g).map(p => refOf(g, p.id));
+    ['a', 's', 'r'].forEach(k => { if (ps.some(r => evOn(r, k))) cnt[k]++; });
+    if (ps.some(r => r && r.note)) cnt.note++;
+  });
+  document.querySelectorAll('#view-final .chip').forEach(c => { c.querySelector('.n').textContent = cnt[c.dataset.ff]; });
+
+  const shown = act.filter(g => {
+    const refs = party(g).map(p => refOf(g, p.id));
+    if (ffilter === 'yes' && rsvp(g) !== 'yes') return false;
+    if (['a', 's', 'r'].includes(ffilter) && !refs.some(r => evOn(r, ffilter))) return false;
+    if (ffilter === 'note' && !refs.some(r => r && r.note)) return false;
+    if (fquery) {
+      const hay = party(g).map(p => p.name + ' ' + ((refOf(g, p.id) || {}).note || '')).join(' ').toLowerCase();
+      if (!hay.includes(fquery)) return false;
+    }
+    return true;
+  });
+
+  const ul = $('final');
+  ul.innerHTML = '';
+  shown.forEach(g => {
+    const ps = party(g);
+    const li = make('li', 'guest fcard');
+    const head = make('div', 'fhead');
+    head.appendChild(make('span', 'nm', fullName(g) + (ps.length > 1 ? ' · ' + ps.length : '')));
+    if (rsvp(g) !== 'yes') head.appendChild(make('span', 'rsvp-q seatpill', 'no answer'));
+    if (ps.length > 1) {
+      head.appendChild(make('span', 'all', 'All'));
+      const evs = make('div', 'evs');
+      EVENTS.forEach(([k, letter, label]) => {
+        const n = ps.filter(p => evOn(refOf(g, p.id), k)).length;
+        const b = evButton(k, letter, label + ' for the whole party', n === ps.length, n > 0 && n < ps.length);
+        b.addEventListener('click', () => {
+          const turnOn = n !== ps.length;
+          ps.forEach(p => { const r = refOf(g, p.id); if (r) setEv(r, k, turnOn); });
+          save(); render();
+        });
+        evs.appendChild(b);
+      });
+      head.appendChild(evs);
+    }
+    li.appendChild(head);
+
+    const wrap = make('div', 'fpeople');
+    ps.forEach(p => {
+      const ref = refOf(g, p.id);
+      const pill = make('div', 'fp');
+      const nb = make('button', 'pn');
+      const n = make('span', 'n', p.name);
+      if (p.age !== 'adult') n.appendChild(make('small', null, p.age === 'infant' ? 'infant' : 'kid'));
+      nb.appendChild(n);
+      if (ref && ref.note) nb.appendChild(make('span', 'note', ref.note));
+      else nb.appendChild(make('span', 'add', '+ note'));
+      nb.setAttribute('aria-label', 'Note about ' + p.name);
+      nb.addEventListener('click', () => noteSheet(g, p.id));
+      const evs = make('div', 'evs');
+      EVENTS.forEach(([k, letter, label]) => {
+        const b = evButton(k, letter, label + ': ' + p.name, evOn(ref, k));
+        b.addEventListener('click', () => {
+          const r = refOf(g, p.id); if (!r) return;
+          setEv(r, k, !evOn(r, k)); save(); render();
+        });
+        evs.appendChild(b);
+      });
+      pill.append(nb, evs);
+      wrap.appendChild(pill);
+    });
+    li.appendChild(wrap);
+    ul.appendChild(li);
+  });
+  if (!shown.length) {
+    ul.appendChild(make('li', 'empty', !act.length ? 'Nobody on the list yet.'
+      : fquery ? 'No one matches "' + $('f-search').value.trim() + '".' : 'No one in this group yet.'));
+  }
+}
+
 /* ---------------- arrivals (wedding day) ---------------- */
 function renderArrivals() {
   const yes = guests.filter(g => rsvp(g) === 'yes');
@@ -2016,7 +2256,8 @@ function render() {
   if (view === 'guests') renderGuests();
   else if (view === 'tables') renderTables();
   else if (view === 'rooms') renderRooms();
-  else renderArrivals();
+  else if (view === 'arrivals') renderArrivals();
+  else renderFinal();
 }
 
 /* ---------------- print / PDF ---------------- */
@@ -2065,6 +2306,21 @@ $('btn-print').addEventListener('click', () => {
   rows.forEach(r => {
     h += '<tr><td><span class="box"></span></td><td>' + esc(r.name) + '</td><td>' + esc(r.party) +
       '</td><td>' + esc(r.table) + '</td><td>' + esc(r.seat) + '</td><td>' + esc(r.room) + '</td><td>' + esc(r.age) + '</td><td>' + esc(r.rsvp) + '</td></tr>';
+  });
+  h += '</tbody></table>';
+  // Final list: who goes where, with notes
+  const fin = activeGuests().flatMap(g => party(g).map(p => {
+    const ref = refOf(g, p.id), s = seatOf(p.id);
+    return { name: p.name, party: p.main ? '' : fullName(g), a: evOn(ref, 'a'), s: evOn(ref, 's'), r: evOn(ref, 'r'),
+      table: s ? s.table.name : '', note: (ref && ref.note) || '', rsvp: rsvp(g) === 'yes' ? '' : '?' };
+  })).sort((a, b) => a.name.localeCompare(b.name, 'hr'));
+  h += '<div class="brk"></div><h2>Final list · ' + fin.length + ' people</h2><p>' +
+    EVENTS.map(([k, letter, label]) => letter + ' = ' + esc(label) + ': ' + fin.filter(x => x[k]).length).join(' · ') +
+    ' · ? = no answer yet</p>';
+  h += '<table class="chk"><thead><tr><th>Name</th><th>With</th><th>A</th><th>S</th><th>R</th><th>Table</th><th>Note</th></tr></thead><tbody>';
+  fin.forEach(x => {
+    h += '<tr><td>' + esc(x.name) + (x.rsvp ? ' ?' : '') + '</td><td>' + esc(x.party) + '</td><td>' + (x.a ? '✓' : '') + '</td><td>' +
+      (x.s ? '✓' : '') + '</td><td>' + (x.r ? '✓' : '') + '</td><td>' + esc(x.table) + '</td><td>' + esc(x.note) + '</td></tr>';
   });
   h += '</tbody></table>';
   $('print').innerHTML = h;
