@@ -182,12 +182,16 @@
   .hm-t.full .shape { fill: var(--sage); stroke: var(--sage); }
   .hm-t text { font: 700 23px Karla, Arial, sans-serif; fill: var(--ink); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
   .hm-t.full text { fill: var(--surface); }
+  .hm-t.free .shape { fill: transparent; stroke-dasharray: 6 5; stroke: var(--muted); opacity: .8; }
+  .hm-t.free text { fill: var(--muted); font-weight: 400; font-size: 28px; }
   .hm-t:focus-visible .shape { stroke: var(--claret); stroke-width: 5; }
   .hm-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
   .hm-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px;
     border: 1.5px solid var(--muted); background: var(--surface); }
   .hm-legend i.p { background: color-mix(in srgb, var(--sage) 38%, var(--surface)); border-color: var(--sage); }
   .hm-legend i.f { background: var(--sage); border-color: var(--sage); }
+  .hm-legend i.e { background: transparent; border-style: dashed; }
+  .hallfill { margin-top: 6px; padding: 4px 0; font-size: 13px; }
   .hallsetup { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 8px; font-size: 13.5px; color: var(--muted); }
   .hallsetup p { margin: 0; flex: 1 1 240px; }
   .rtable.flash { animation: tflash 1.4s ease-out; }
@@ -1127,7 +1131,7 @@ function partyHues() {
   return h;
 }
 function addTable(size) {
-  tables.push({ id: uid(), name: 'Table ' + (tables.length + 1), size, seats: new Array(size).fill(null) });
+  tables.push({ id: uid(), name: 'Table ' + nextTableNumber(), size, seats: new Array(size).fill(null) });
   save(); render();
 }
 $('add10').addEventListener('click', () => addTable(10));
@@ -1137,7 +1141,7 @@ $('autoseat').addEventListener('click', () => {
   activeGuests().forEach(g => {
     if (!party(g).some(p => !seatOf(p.id))) return;
     let placed = false;
-    for (let i = 0; i < tables.length && !placed; i++) if (!SPECIAL_KINDS.includes(tables[i].kind)) placed = seatParty(g, tables[i]);
+    for (let i = 0; i < tables.length && !placed; i++) if (!SPECIAL_KINDS.includes(kindOf(tables[i]))) placed = seatParty(g, tables[i]);
     if (!placed) left++;
   });
   save(); render();
@@ -1163,6 +1167,12 @@ function setTableSize(t, n) {
 function tableMenu(t) {
   sheet(t.name, (box, close) => {
     option(box, 'Rename', null, () => { close(); renameTable(t); });
+    if (t.spot && spotById(t.spot)) {
+      option(box, 'Move to another spot on the hall plan', 'Now on ' + spotName(spotById(t.spot)).toLowerCase(), () => { close(); placeTableMenu(t); });
+      option(box, 'Take off the hall plan', null, () => { close(); unplaceTable(t); });
+    } else {
+      option(box, 'Put on the hall plan', 'Choose its spot in the hall', () => { close(); placeTableMenu(t); });
+    }
     option(box, 'Change number of seats', 'Now ' + plural(t.seats.length, 'seat', 'seats'), () => {
       close();
       const v = prompt('Seats at ' + t.name, String(t.seats.length));
@@ -1189,23 +1199,96 @@ const HALL = [
   ['S', 'Svirači · čajo · foto', 8, 'band', 705, 215], ['♥', 'Mladenci', 6, 'head', 616, 688]
 ].map(([short, name, size, kind, x, y]) => ({ short, name, size, kind, x, y }));
 const SPECIAL_KINDS = ['parents', 'band', 'head'];
-function setupHall(replace) {
-  if (replace) tables = [];
-  HALL.forEach(h => tables.push({ id: uid(), name: h.name, size: h.size, seats: new Array(h.size).fill(null),
-    short: h.short, kind: h.kind, pos: { x: h.x, y: h.y } }));
-  save(); render();
-  toast('Hall tables added: ' + HALL.length + ' tables, ' + HALL.reduce((n, h) => n + h.size, 0) + ' seats');
+// Spots on the plan are identified by their short label; a table remembers which spot it stands on (t.spot).
+const spotById = (id) => HALL.find(h => h.short === id);
+const tableAt = (id) => tables.find(t => t.spot === id);
+const kindOf = (t) => (spotById(t.spot) || {}).kind;
+function spotName(h) {
+  if (h.kind === 'head') return 'Mladenci spot';
+  if (h.kind === 'band') return 'Musicians · čajo · foto spot';
+  if (h.kind === 'parents') return 'Spot ' + h.short + ' · parents of the ' + (h.x < 616 ? 'groom' : 'bride');
+  const side = h.x < 500 ? 'left side' : h.x > 740 ? 'right side' : 'middle';
+  return (h.kind === 'small' ? 'Small spot ' : 'Spot ') + h.short + ' · ' + side;
 }
-function hallSetupMenu() {
-  if (!tables.length) { setupHall(false); return; }
-  const seated = tables.reduce((n, t) => n + t.seats.filter(Boolean).length, 0);
-  sheet('Set up hall tables', (box, close) => {
-    option(box, 'Replace my ' + plural(tables.length, 'table', 'tables'),
-      seated ? plural(seated, 'person goes', 'people go') + ' back to Still standing' : 'Your current tables are empty', () => {
-        close(); setupHall(true);
-      });
-    option(box, 'Keep my tables and add the hall tables', null, () => { close(); setupHall(false); });
+// Short text for a table inside its circle: M1/M2 for small tables, S for the musicians, otherwise its number or first letters.
+function tableLabel(t) {
+  const num = (t.name.match(/\d+/) || [])[0];
+  if (/mali/i.test(t.name)) return 'M' + (num || '');
+  if (/svira/i.test(t.name)) return 'S';
+  if (num) return num;
+  return t.name.replace(/[^\p{L}]/gu, '').slice(0, 2) || '?';
+}
+// The next free table number, so new tables never clash with ones you already have ("Table 5" after Table 1–4).
+function nextTableNumber() {
+  const nums = tables.filter(t => !/mali/i.test(t.name)).map(t => parseInt((t.name.match(/\d+/) || [0])[0], 10) || 0);
+  return Math.max(0, ...nums) + 1;
+}
+// A new table for a spot on the plan, named in the same style as your other tables.
+function newTableForSpot(h) {
+  let name;
+  if (h.kind === 'head') name = 'Mladenci';
+  else if (h.kind === 'band') name = 'Svirači · čajo · foto';
+  else if (h.kind === 'small') {
+    const used = tables.filter(t => /mali/i.test(t.name)).map(t => parseInt((t.name.match(/\d+/) || [0])[0], 10) || 0);
+    name = 'Mali stol ' + (Math.max(0, ...used) + 1);
+  } else name = 'Table ' + nextTableNumber() + (h.kind === 'parents' ? ' · Roditelji ' + (h.x < 616 ? 'mladoženje' : 'mlade') : '');
+  const t = { id: uid(), name, size: h.size, seats: new Array(h.size).fill(null), spot: h.short };
+  tables.push(t);
+  return t;
+}
+// Put table t on spot id. If t was on another spot and id is taken, the two tables swap places.
+function placeTable(t, id) {
+  const other = tableAt(id);
+  if (other && other !== t) { if (t.spot) other.spot = t.spot; else delete other.spot; }
+  t.spot = id;
+  save(); render();
+}
+function unplaceTable(t) { delete t.spot; save(); render(); }
+function chooseTableForSpot(h) {
+  const here = tableAt(h.short);
+  sheet((here ? 'Swap ' + here.name + ' for…' : 'Which table goes here?'), (box, close) => {
+    box.appendChild(make('p', 'phint', spotName(h) + ' · ' + h.size + ' chairs on the venue plan'));
+    const off = tables.filter(t => !t.spot), on = tables.filter(t => t.spot && t !== here);
+    off.forEach(t => option(box, t.name, (t.seats.length - freeCount(t)) + ' / ' + plural(t.seats.length, 'seat', 'seats') + ' · not on the plan yet',
+      () => { close(); placeTable(t, h.short); toast(t.name + ' placed'); }));
+    on.forEach(t => option(box, t.name, 'Now on ' + spotName(spotById(t.spot)).toLowerCase() + (here ? ' · the two swap places' : ' · moves here'),
+      () => { close(); placeTable(t, h.short); toast(t.name + ' moved'); }));
+    if (!off.length && !on.length) box.appendChild(make('p', 'phint', 'You have no other tables yet.'));
+    option(box, '+ New table here', plural(h.size, 'seat', 'seats'), () => {
+      close();
+      if (here) delete here.spot;
+      const t = newTableForSpot(h);
+      save(); render(); toast(t.name + ' added');
+    });
   });
+}
+function spotMenu(h) {
+  const t = tableAt(h.short);
+  if (!t) { chooseTableForSpot(h); return; }
+  sheet(t.name, (box, close) => {
+    box.appendChild(make('p', 'phint', spotName(h) + ' · ' + (t.seats.length - freeCount(t)) + ' / ' + plural(t.seats.length, 'seat', 'seats') + ' taken'));
+    option(box, 'Go to this table', null, () => { close(); focusTable(t.id); });
+    option(box, 'Put a different table here', null, () => { close(); chooseTableForSpot(h); });
+    option(box, 'Take it off the plan', 'The table and its guests stay; only the spot becomes empty', () => { close(); unplaceTable(t); });
+  });
+}
+function placeTableMenu(t) {
+  sheet('Put ' + t.name + ' on the hall plan', (box, close) => {
+    HALL.forEach(h => {
+      const o = tableAt(h.short);
+      if (o === t) return;
+      option(box, spotName(h), o ? 'Now ' + o.name + (t.spot ? ' · swaps places' : ' · it comes off the plan') : 'Empty',
+        () => { close(); placeTable(t, h.short); });
+    });
+  });
+}
+// Optional shortcut: a new table for every spot that is still empty. Never touches your existing tables.
+function fillEmptySpots() {
+  const empty = HALL.filter(h => !tableAt(h.short));
+  if (!empty.length) { toast('Every spot already has a table'); return; }
+  if (!confirm('Create ' + plural(empty.length, 'new table', 'new tables') + ' for the empty spots? Your existing tables stay as they are.')) return;
+  empty.forEach(h => newTableForSpot(h));
+  save(); render(); toast(plural(empty.length, 'table', 'tables') + ' added');
 }
 function focusTable(id) {
   const card = document.querySelector('.rtable[data-c="' + id + '"]');
@@ -1216,46 +1299,47 @@ function focusTable(id) {
 function renderHallMap() {
   const box = $('hallbox');
   box.innerHTML = '';
-  const placed = tables.filter(t => t.pos);
-  const seatsAll = tables.reduce((n, t) => n + t.seats.length, 0), taken = tables.reduce((n, t) => n + t.seats.filter(Boolean).length, 0);
-  $('hall-sub').textContent = placed.length ? taken + ' / ' + seatsAll + ' seats taken' : '';
-  if (!placed.length) {
-    const d = make('div', 'hallsetup');
-    d.appendChild(make('p', null, 'Set up the tables from the venue’s hall plan: 16 big tables (12 seats), 2 small (8), ' +
-      'musicians · čajo · foto (8) and Mladenci (6). You can rename tables and change seats afterwards.'));
-    const b = make('button', 'btn accent', 'Set up hall tables');
-    b.addEventListener('click', hallSetupMenu);
-    d.appendChild(b);
-    box.appendChild(d);
-    return;
-  }
+  const used = HALL.filter(h => tableAt(h.short)).length;
+  const onPlan = tables.filter(t => spotById(t.spot));
+  const seats = onPlan.reduce((n, t) => n + t.seats.length, 0), taken = onPlan.reduce((n, t) => n + t.seats.filter(Boolean).length, 0);
+  $('hall-sub').textContent = used + ' / ' + HALL.length + ' spots' + (used ? ' · ' + taken + ' / ' + seats + ' seats taken' : '');
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
-  const svg = el('svg', { viewBox: '330 150 790 610', role: 'group', 'aria-label': 'Hall plan with the tables' });
+  const svg = el('svg', { viewBox: '330 150 790 610', role: 'group', 'aria-label': 'Hall plan. Tap a spot to choose its table.' });
   el('polyline', { class: 'hm-wall', points: '352,183 1095,183 1095,490 925,490 925,700 712,700 712,745 540,745 540,700 352,700 352,183' }, svg);
-  const lbl = (x, y, text, size) => { const t = el('text', { class: 'hm-txt', x, y, 'text-anchor': 'middle' }, svg); if (size) t.style.fontSize = size + 'px'; t.textContent = text; };
-  el('rect', { class: 'hm-box', x: 575, y: 160, width: 76, height: 26, rx: 3 }, svg); lbl(613, 179, 'KUHINJA', 13);
-  el('rect', { class: 'hm-box', x: 555, y: 248, width: 122, height: 48, rx: 14 }, svg); lbl(616, 278, 'BINA / SVIRAČI', 13);
-  lbl(470, 640, 'MLADOŽENJA', 13); lbl(770, 640, 'MLADA', 13);
-  lbl(395, 690, '← ULAZ GOSTIJU', 13); lbl(880, 690, 'WC →', 13);
-  placed.forEach(t => {
-    const used = t.seats.filter(Boolean).length, n = t.seats.length;
-    const g = el('g', { class: 'hm-t' + (used === 0 ? '' : used >= n ? ' full' : ' part'), tabindex: '0', role: 'button',
-      'aria-label': t.name + ', ' + used + ' of ' + n + ' seats taken' }, svg);
-    el('title', {}, g).textContent = t.name + ' · ' + used + '/' + n;
-    if (t.kind === 'head') el('rect', { class: 'shape', x: t.pos.x - 62, y: t.pos.y - 17, width: 124, height: 34, rx: 9 }, g);
-    else el('circle', { class: 'shape', cx: t.pos.x, cy: t.pos.y, r: t.kind === 'small' || t.kind === 'band' ? 21 : 29 }, g);
-    const tx = el('text', { x: t.pos.x, y: t.pos.y }, g);
-    tx.textContent = t.kind === 'head' ? 'Mladenci' : (t.short || '?');
-    if (t.kind === 'head' || (t.short || '').length > 1) tx.style.fontSize = '19px';
-    g.addEventListener('click', () => focusTable(t.id));
-    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); focusTable(t.id); } });
+  const lbl = (x, y, text) => { const t = el('text', { class: 'hm-txt', x, y, 'text-anchor': 'middle' }, svg); t.style.fontSize = '13px'; t.textContent = text; };
+  el('rect', { class: 'hm-box', x: 575, y: 160, width: 76, height: 26, rx: 3 }, svg); lbl(613, 179, 'KUHINJA');
+  el('rect', { class: 'hm-box', x: 555, y: 248, width: 122, height: 48, rx: 14 }, svg); lbl(616, 278, 'BINA / SVIRAČI');
+  lbl(470, 640, 'MLADOŽENJA'); lbl(770, 640, 'MLADA');
+  lbl(395, 690, '← ULAZ GOSTIJU'); lbl(880, 690, 'WC →');
+  HALL.forEach(h => {
+    const t = tableAt(h.short);
+    const n = t ? t.seats.length : 0, u = t ? t.seats.filter(Boolean).length : 0;
+    const state = !t ? ' free' : u === 0 ? '' : u >= n ? ' full' : ' part';
+    const label = t ? t.name + ', ' + u + ' of ' + n + ' seats taken' : spotName(h) + ', empty. Choose a table';
+    const g = el('g', { class: 'hm-t' + state, tabindex: '0', role: 'button', 'aria-label': label }, svg);
+    el('title', {}, g).textContent = t ? t.name + ' · ' + u + '/' + n : spotName(h) + ' · empty';
+    if (h.kind === 'head') el('rect', { class: 'shape', x: h.x - 62, y: h.y - 17, width: 124, height: 34, rx: 9 }, g);
+    else el('circle', { class: 'shape', cx: h.x, cy: h.y, r: h.kind === 'small' || h.kind === 'band' ? 21 : 29 }, g);
+    const tx = el('text', { x: h.x, y: h.y }, g);
+    tx.textContent = !t ? '+' : h.kind === 'head' ? (t.name.length <= 10 ? t.name : tableLabel(t)) : tableLabel(t);
+    if (t && (tx.textContent.length > 2 || h.kind === 'small' || h.kind === 'band')) tx.style.fontSize = tx.textContent.length > 3 ? '17px' : '19px';
+    g.addEventListener('click', () => spotMenu(h));
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); spotMenu(h); } });
   });
   box.appendChild(svg);
   const legend = make('div', 'hm-legend');
-  [['', 'empty'], ['p', 'some seats taken'], ['f', 'full']].forEach(([c, txt]) => { const s = make('span'); s.append(make('i', c), txt); legend.appendChild(s); });
-  legend.appendChild(make('span', null, 'Tap a table to jump to it'));
+  [['e', 'empty spot'], ['', 'table, no guests'], ['p', 'some seats taken'], ['f', 'full']].forEach(([c, txt]) => {
+    const sp = make('span'); sp.append(make('i', c), txt); legend.appendChild(sp);
+  });
+  legend.appendChild(make('span', null, 'Tap a spot to choose its table'));
   box.appendChild(legend);
+  if (used < HALL.length) {
+    const fill = make('button', 'ghost hallfill', 'Create new tables for the ' + plural(HALL.length - used, 'empty spot', 'empty spots'));
+    fill.addEventListener('click', fillEmptySpots);
+    box.appendChild(fill);
+  }
+
 }
 function pickPersonForSeat(t, i) {
   sheet('Seat ' + (i + 1) + ' · ' + t.name, (box, close) => {
@@ -1563,7 +1647,7 @@ function renderTables() {
   const idx = personIndex(), hue = partyHues();
   const wrapEl = $('tables');
   wrapEl.innerHTML = '';
-  if (!tables.length) wrapEl.appendChild(make('div', 'empty', 'No tables yet. Set up the hall tables above, or add tables one by one.'));
+  if (!tables.length) wrapEl.appendChild(make('div', 'empty', 'No tables yet. Add tables above, or tap a spot on the hall plan.'));
   renderHallMap();
 
   tables.forEach(t => {
@@ -1573,7 +1657,7 @@ function renderTables() {
     const rt = make('div', 'rt');
     const top = make('button', 'rt-top');
     top.title = 'Rename or change seats';
-    top.append(make('span', 'tn', t.name), make('span', 'tc', (n - freeCount(t)) + ' / ' + n));
+    top.append(make('span', 'tn', t.name), make('span', 'tc', (n - freeCount(t)) + ' / ' + n + (spotById(t.spot) ? ' · on plan' : '')));
     top.addEventListener('click', () => tableMenu(t));
     rt.appendChild(top);
 
