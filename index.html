@@ -164,6 +164,36 @@
     padding: 4px 10px 4px 7px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper);
     color: var(--ink); cursor: grab; text-align: left; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .dot { flex: 0 0 auto; width: 11px; height: 11px; border-radius: 50%; background: hsl(var(--h) var(--on-s) var(--on-l)); }
+  /* ---- hall map (from the venue's floor plan) ---- */
+  .hallmap { margin: 0 0 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px 12px; }
+  .hallmap > summary { cursor: pointer; display: flex; align-items: baseline; gap: 10px; list-style: none; }
+  .hallmap > summary::-webkit-details-marker { display: none; }
+  .hallmap > summary .t { font-family: "Instrument Serif", Georgia, serif; font-size: 21px; }
+  .hallmap > summary .s { font-size: 12.5px; color: var(--muted); flex: 1 1 auto; }
+  .hallmap > summary .chev { margin-left: auto; }
+  .hallmap[open] > summary .chev { transform: rotate(-135deg) translateY(-2px); }
+  .hallmap svg { display: block; width: 100%; height: auto; max-height: 62vh; margin-top: 8px; }
+  .hm-wall { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; opacity: .5; }
+  .hm-box { fill: var(--paper); stroke: var(--muted); stroke-width: 1.5; }
+  .hm-txt { fill: var(--muted); font: 600 15px Karla, Arial, sans-serif; letter-spacing: .04em; }
+  .hm-t { cursor: pointer; }
+  .hm-t .shape { fill: var(--surface); stroke: var(--muted); stroke-width: 2; }
+  .hm-t.part .shape { fill: color-mix(in srgb, var(--sage) 38%, var(--surface)); stroke: var(--sage); }
+  .hm-t.full .shape { fill: var(--sage); stroke: var(--sage); }
+  .hm-t text { font: 700 23px Karla, Arial, sans-serif; fill: var(--ink); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .hm-t.full text { fill: var(--surface); }
+  .hm-t:focus-visible .shape { stroke: var(--claret); stroke-width: 5; }
+  .hm-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  .hm-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px;
+    border: 1.5px solid var(--muted); background: var(--surface); }
+  .hm-legend i.p { background: color-mix(in srgb, var(--sage) 38%, var(--surface)); border-color: var(--sage); }
+  .hm-legend i.f { background: var(--sage); border-color: var(--sage); }
+  .hallsetup { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+  .hallsetup p { margin: 0; flex: 1 1 240px; }
+  .rtable.flash { animation: tflash 1.4s ease-out; }
+  @keyframes tflash { 0%, 40% { border-color: var(--claret); box-shadow: 0 0 0 3px var(--claret); } 100% { box-shadow: 0 0 0 0 transparent; } }
+  @media (prefers-reduced-motion: reduce) { .rtable.flash { animation: none; border-color: var(--claret); } }
+
   .rt-foot { display: flex; justify-content: flex-end; margin-top: 6px; }
   .rt-foot .x { font: inherit; font-size: 13px; background: none; border: 0; color: var(--claret); cursor: pointer;
     text-decoration: underline; padding: 4px 0; }
@@ -524,7 +554,12 @@
         </div>
         <details class="howto"><summary>How seating works</summary><p>Drag a party onto a seat and everyone with them comes along.
           Drag one seat to move just that person, or a name under a table to move that group. On a phone, press and hold before
-          dragging, or just tap a seat to pick who sits there. Gold ring = kid or infant.</p></details>
+          dragging, or just tap a seat to pick who sits there. Gold ring = kid or infant.
+          Tap a table's name to rename it or change its number of seats.</p></details>
+        <details class="hallmap" id="hallmap" open>
+          <summary><span class="t">Hall plan</span><span class="s" id="hall-sub"></span><span class="chev" aria-hidden="true"></span></summary>
+          <div id="hallbox"></div>
+        </details>
         <div id="tables" class="tgrid"></div>
       </div>
       <aside id="bench" class="bench" aria-label="Still standing">
@@ -1102,7 +1137,7 @@ $('autoseat').addEventListener('click', () => {
   activeGuests().forEach(g => {
     if (!party(g).some(p => !seatOf(p.id))) return;
     let placed = false;
-    for (let i = 0; i < tables.length && !placed; i++) placed = seatParty(g, tables[i]);
+    for (let i = 0; i < tables.length && !placed; i++) if (!SPECIAL_KINDS.includes(tables[i].kind)) placed = seatParty(g, tables[i]);
     if (!placed) left++;
   });
   save(); render();
@@ -1114,6 +1149,113 @@ $('bench-toggle').addEventListener('click', () => { benchCollapsed.tables = !ben
 function renameTable(t) {
   const v = prompt('Table name', t.name);
   if (v !== null && v.trim()) { t.name = v.trim(); save(); render(); }
+}
+// Change how many seats a table has. Empty seats go first; people only move out if the table becomes too small.
+function setTableSize(t, n) {
+  if (n >= t.seats.length) { t.seats = t.seats.concat(new Array(n - t.seats.length).fill(null)); }
+  else {
+    const seats = t.seats.slice();
+    for (let i = seats.length - 1; i >= 0 && seats.length > n; i--) if (!seats[i]) seats.splice(i, 1);
+    t.seats = seats.slice(0, n);
+  }
+  t.size = n;
+}
+function tableMenu(t) {
+  sheet(t.name, (box, close) => {
+    option(box, 'Rename', null, () => { close(); renameTable(t); });
+    option(box, 'Change number of seats', 'Now ' + plural(t.seats.length, 'seat', 'seats'), () => {
+      close();
+      const v = prompt('Seats at ' + t.name, String(t.seats.length));
+      if (v === null) return;
+      const n = parseInt(v, 10);
+      if (!(n >= 1 && n <= 30)) { toast('Enter a number from 1 to 30'); return; }
+      const people = t.seats.filter(Boolean).length;
+      if (n < people && !confirm(t.name + ' has ' + people + ' people. ' + (people - n) + ' of them go back to Still standing. Continue?')) return;
+      setTableSize(t, n); save(); render();
+    });
+  });
+}
+
+/* The venue's floor plan ("16 V + 2 M + S"): every table with its number, seats and spot in the hall.
+   x / y are positions on the drawing; kind keeps "Seat everyone left" away from the special tables. */
+const HALL = [
+  ['1', 'Stol 1', 12, 'big', 457, 565], ['2', 'Stol 2', 12, 'big', 392, 505], ['3', 'Stol 3', 12, 'big', 457, 460],
+  ['4', 'Stol 4', 12, 'big', 392, 407], ['5', 'Stol 5', 12, 'big', 457, 357], ['6', 'Stol 6', 12, 'big', 392, 307],
+  ['7', 'Stol 7 · Roditelji mladoženje', 12, 'parents', 522, 518], ['8', 'Stol 8', 12, 'big', 522, 415],
+  ['9', 'Stol 9', 12, 'big', 705, 415], ['10', 'Stol 10 · Roditelji mlade', 12, 'parents', 705, 518],
+  ['11', 'Stol 11', 12, 'big', 837, 305], ['12', 'Stol 12', 12, 'big', 772, 360], ['13', 'Stol 13', 12, 'big', 837, 405],
+  ['14', 'Stol 14', 12, 'big', 772, 462], ['15', 'Stol 15', 12, 'big', 837, 510], ['16', 'Stol 16', 12, 'big', 772, 565],
+  ['M1', 'Mali stol 1', 8, 'small', 457, 268], ['M2', 'Mali stol 2', 8, 'small', 772, 268],
+  ['S', 'Svirači · čajo · foto', 8, 'band', 705, 215], ['♥', 'Mladenci', 6, 'head', 616, 688]
+].map(([short, name, size, kind, x, y]) => ({ short, name, size, kind, x, y }));
+const SPECIAL_KINDS = ['parents', 'band', 'head'];
+function setupHall(replace) {
+  if (replace) tables = [];
+  HALL.forEach(h => tables.push({ id: uid(), name: h.name, size: h.size, seats: new Array(h.size).fill(null),
+    short: h.short, kind: h.kind, pos: { x: h.x, y: h.y } }));
+  save(); render();
+  toast('Hall tables added: ' + HALL.length + ' tables, ' + HALL.reduce((n, h) => n + h.size, 0) + ' seats');
+}
+function hallSetupMenu() {
+  if (!tables.length) { setupHall(false); return; }
+  const seated = tables.reduce((n, t) => n + t.seats.filter(Boolean).length, 0);
+  sheet('Set up hall tables', (box, close) => {
+    option(box, 'Replace my ' + plural(tables.length, 'table', 'tables'),
+      seated ? plural(seated, 'person goes', 'people go') + ' back to Still standing' : 'Your current tables are empty', () => {
+        close(); setupHall(true);
+      });
+    option(box, 'Keep my tables and add the hall tables', null, () => { close(); setupHall(false); });
+  });
+}
+function focusTable(id) {
+  const card = document.querySelector('.rtable[data-c="' + id + '"]');
+  if (!card) return;
+  card.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+}
+function renderHallMap() {
+  const box = $('hallbox');
+  box.innerHTML = '';
+  const placed = tables.filter(t => t.pos);
+  const seatsAll = tables.reduce((n, t) => n + t.seats.length, 0), taken = tables.reduce((n, t) => n + t.seats.filter(Boolean).length, 0);
+  $('hall-sub').textContent = placed.length ? taken + ' / ' + seatsAll + ' seats taken' : '';
+  if (!placed.length) {
+    const d = make('div', 'hallsetup');
+    d.appendChild(make('p', null, 'Set up the tables from the venue’s hall plan: 16 big tables (12 seats), 2 small (8), ' +
+      'musicians · čajo · foto (8) and Mladenci (6). You can rename tables and change seats afterwards.'));
+    const b = make('button', 'btn accent', 'Set up hall tables');
+    b.addEventListener('click', hallSetupMenu);
+    d.appendChild(b);
+    box.appendChild(d);
+    return;
+  }
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const svg = el('svg', { viewBox: '330 150 790 610', role: 'group', 'aria-label': 'Hall plan with the tables' });
+  el('polyline', { class: 'hm-wall', points: '352,183 1095,183 1095,490 925,490 925,700 712,700 712,745 540,745 540,700 352,700 352,183' }, svg);
+  const lbl = (x, y, text, size) => { const t = el('text', { class: 'hm-txt', x, y, 'text-anchor': 'middle' }, svg); if (size) t.style.fontSize = size + 'px'; t.textContent = text; };
+  el('rect', { class: 'hm-box', x: 575, y: 160, width: 76, height: 26, rx: 3 }, svg); lbl(613, 179, 'KUHINJA', 13);
+  el('rect', { class: 'hm-box', x: 555, y: 248, width: 122, height: 48, rx: 14 }, svg); lbl(616, 278, 'BINA / SVIRAČI', 13);
+  lbl(470, 640, 'MLADOŽENJA', 13); lbl(770, 640, 'MLADA', 13);
+  lbl(395, 690, '← ULAZ GOSTIJU', 13); lbl(880, 690, 'WC →', 13);
+  placed.forEach(t => {
+    const used = t.seats.filter(Boolean).length, n = t.seats.length;
+    const g = el('g', { class: 'hm-t' + (used === 0 ? '' : used >= n ? ' full' : ' part'), tabindex: '0', role: 'button',
+      'aria-label': t.name + ', ' + used + ' of ' + n + ' seats taken' }, svg);
+    el('title', {}, g).textContent = t.name + ' · ' + used + '/' + n;
+    if (t.kind === 'head') el('rect', { class: 'shape', x: t.pos.x - 62, y: t.pos.y - 17, width: 124, height: 34, rx: 9 }, g);
+    else el('circle', { class: 'shape', cx: t.pos.x, cy: t.pos.y, r: t.kind === 'small' || t.kind === 'band' ? 21 : 29 }, g);
+    const tx = el('text', { x: t.pos.x, y: t.pos.y }, g);
+    tx.textContent = t.kind === 'head' ? 'Mladenci' : (t.short || '?');
+    if (t.kind === 'head' || (t.short || '').length > 1) tx.style.fontSize = '19px';
+    g.addEventListener('click', () => focusTable(t.id));
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); focusTable(t.id); } });
+  });
+  box.appendChild(svg);
+  const legend = make('div', 'hm-legend');
+  [['', 'empty'], ['p', 'some seats taken'], ['f', 'full']].forEach(([c, txt]) => { const s = make('span'); s.append(make('i', c), txt); legend.appendChild(s); });
+  legend.appendChild(make('span', null, 'Tap a table to jump to it'));
+  box.appendChild(legend);
 }
 function pickPersonForSeat(t, i) {
   sheet('Seat ' + (i + 1) + ' · ' + t.name, (box, close) => {
@@ -1421,7 +1563,8 @@ function renderTables() {
   const idx = personIndex(), hue = partyHues();
   const wrapEl = $('tables');
   wrapEl.innerHTML = '';
-  if (!tables.length) wrapEl.appendChild(make('div', 'empty', 'No tables yet. Add one above, then drag guests onto the seats.'));
+  if (!tables.length) wrapEl.appendChild(make('div', 'empty', 'No tables yet. Set up the hall tables above, or add tables one by one.'));
+  renderHallMap();
 
   tables.forEach(t => {
     const n = t.seats.length;
@@ -1429,9 +1572,9 @@ function renderTables() {
     card.dataset.c = t.id;
     const rt = make('div', 'rt');
     const top = make('button', 'rt-top');
-    top.title = 'Rename table';
+    top.title = 'Rename or change seats';
     top.append(make('span', 'tn', t.name), make('span', 'tc', (n - freeCount(t)) + ' / ' + n));
-    top.addEventListener('click', () => renameTable(t));
+    top.addEventListener('click', () => tableMenu(t));
     rt.appendChild(top);
 
     const groups = [], byGuest = {};
