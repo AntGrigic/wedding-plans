@@ -160,6 +160,7 @@
     color: var(--sage); transform: translate(-50%, -50%) scale(1.12); }
   .seat.swap { opacity: 1; box-shadow: 0 0 0 3px var(--sage); transform: translate(-50%, -50%) scale(1.12); }
   .rt-parties { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  .pchip .sn { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .pchip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font: inherit; font-size: 12.5px;
     padding: 4px 10px 4px 7px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper);
     color: var(--ink); cursor: grab; text-align: left; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -460,6 +461,63 @@
     .achip { min-height: 42px; }
   }
 
+  /* ---- table cards (place cards for each table) ---- */
+  .cbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .cbar h2 { flex: 1 1 auto; font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 27px; margin: 0; }
+  .tc-box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; }
+  .tc-box > summary { cursor: pointer; display: flex; align-items: baseline; gap: 10px; list-style: none; }
+  .tc-box > summary::-webkit-details-marker { display: none; }
+  .tc-box > summary .t { font-family: "Instrument Serif", Georgia, serif; font-size: 21px; }
+  .tc-box > summary .s { flex: 1 1 auto; font-size: 12.5px; color: var(--muted); }
+  .tc-box[open] > summary .chev { transform: rotate(-135deg) translateY(-2px); }
+  .tc-warn { font-size: 13.5px; color: var(--ink); }
+  .tc-warn p { margin: 6px 0 4px; color: var(--muted); }
+  .tc-warn ul { margin: 0; padding-left: 18px; }
+  .tc-warn li { margin: 2px 0; }
+  .tc-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 22px; margin-top: 8px; }
+  .tc-group { display: grid; gap: 9px; align-content: start; padding: 10px 0 8px; border-top: 1px solid var(--line); }
+  .tc-group h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .tc-f { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .tc-f .row { display: flex; align-items: center; gap: 8px; }
+  .tc-f .val { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .tc-f select, .tc-f input[type="number"], .tc-f input[type="text"] { width: 100%; font: inherit; font-size: 16px; padding: 8px 10px;
+    color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
+  .tc-f input[type="range"] { flex: 1 1 auto; accent-color: var(--claret); min-width: 0; }
+  .tc-f input[type="color"] { width: 46px; height: 36px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); cursor: pointer; }
+  .tc-check { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--ink); cursor: pointer; }
+  .tc-check input { width: 19px; height: 19px; accent-color: var(--claret); }
+  .tc-hint { font-size: 12.5px; color: var(--muted); margin: 0; }
+  /* font picker: tap a sample */
+  .tc-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; }
+  .tc-sw { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; min-height: 70px; padding: 6px 4px 6px;
+    font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+  .tc-sw .smp { height: 40px; display: flex; align-items: center; font-size: 32px; line-height: 1.05; white-space: nowrap;
+    font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+  .tc-sw .fn { font-size: 10.5px; line-height: 1.2; color: var(--muted); text-align: center; }
+  .tc-sw[aria-checked="true"] { border: 2px solid var(--claret); background: var(--surface); padding: 5px 3px 5px; }
+  .tc-sw[aria-checked="true"] .fn { color: var(--claret); font-weight: 600; }
+  .tc-swatches.names { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+  .tc-swatches.names .tc-sw { min-height: 52px; }
+  .tc-swatches.names .smp { font-size: 17px; height: 26px; }
+  .tc-upload { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .tc-upload img { width: 46px; height: 64px; object-fit: cover; border: 1px solid var(--line); border-radius: 4px; }
+  .tc-preview { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px 14px; }
+  .tc-cell { position: relative; overflow: hidden; }
+  .tc-cell .tcard { position: absolute; left: 0; top: 0; transform-origin: 0 0; box-shadow: 0 1px 6px rgba(20,12,14,.14); }
+  .tc-cap { font-size: 12.5px; color: var(--muted); text-align: center; margin-top: 5px; }
+  .tc-empty { grid-column: 1 / -1; }
+  .tcard { position: relative; overflow: hidden; box-sizing: border-box; background-size: cover; background-position: center;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; color: #000; }
+  .tcard.bordered { border: 0.25mm solid #cfcfcf; }
+  .tc-title { position: absolute; left: 5%; right: 5%; transform: translateY(-50%); text-align: center; line-height: 1.1; overflow-wrap: anywhere;
+    font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+  .tc-line { position: absolute; left: 50%; transform: translateX(-50%); height: 0; }
+  .tc-names { position: absolute; left: 7%; right: 7%; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; }
+  .tc-in { width: 100%; }
+  .tc-in div { overflow-wrap: anywhere; }
+  .tc-sheet { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; width: 210mm; height: 296.5mm; overflow: hidden; }
+  .tc-sheet .tcard { border: 0.2mm dashed #bdbdbd; }
+
   #print { display: none; }
   @media print {
     .wrap, .scrim { display: none !important; }
@@ -475,6 +533,10 @@
     table.chk th { background: #eee; }
     .brk { page-break-before: always; }
     .box { display: inline-block; width: 9pt; height: 9pt; border: 0.7pt solid #000; }
+    #print.cards { font-family: initial; }
+    #print.cards .tcard.page { break-after: page; page-break-after: always; }
+    #print.cards .tcard.page:last-child, #print.cards .tc-sheet:last-child { break-after: auto; page-break-after: auto; }
+    #print.cards .tc-sheet { break-after: page; page-break-after: always; }
   }
 </style>
 </head>
@@ -604,6 +666,23 @@
       </aside>
     </section>
 
+    <section id="view-cards" hidden>
+      <div class="cbar">
+        <button class="btn" id="tc-back">← Back</button>
+        <h2>Table cards</h2>
+        <button class="btn accent" id="tc-print">Print cards</button>
+      </div>
+      <details class="tc-box" id="tc-warnbox" hidden open>
+        <summary><span class="t">Check before printing</span><span class="s" id="tc-warn-sub"></span><span class="chev" aria-hidden="true"></span></summary>
+        <div class="tc-warn" id="tc-warn"></div>
+      </details>
+      <details class="tc-box" id="tc-designbox">
+        <summary><span class="t">Design</span><span class="s">Fonts, colours, sizes, your own background image</span><span class="chev" aria-hidden="true"></span></summary>
+        <div class="tc-form" id="tc-form"></div>
+      </details>
+      <div class="tc-preview" id="tc-preview"></div>
+    </section>
+
     <section id="view-final" hidden>
       <div class="evtotals" id="ftotals"></div>
       <div class="flegend">Counts are guests marked Coming; "+ no answer" are the ones still to confirm. Tap a name to add a note.</div>
@@ -639,6 +718,8 @@
 </div>
 
 <div id="print"></div>
+<style id="page-style"></style>
+<style id="card-bg"></style>
 
 <script type="module">
 /* ============================================================
@@ -693,6 +774,9 @@ const SEED = [
 let guests = [], tables = [], rooms = [], filter = 'todo', query = '', open = {}, view = 'guests';
 let mode = 'local', fb = null, planRef = null, last = { g: {}, t: {}, r: {} };
 let ffilter = 'all', fquery = '';
+// Tabs are kept once built; a tab is only rebuilt when the data changed since it was last drawn.
+let dataVersion = 1;
+const viewVersion = {}, viewScroll = {};
 let afilter = 'waiting', aquery = '', pendingRender = false, focusPid = null, lastRemoteKey = '';
 const $ = (id) => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -732,6 +816,7 @@ function diff(prefix, cur, prev, upd) {
   for (const k in prev) if (!(k in cur)) upd[prefix + '.' + k] = fb.deleteField();
 }
 function save() {
+  dataVersion++;
   if (mode === 'local') {
     try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ guests, tables, rooms })); } catch (e) {}
     return;
@@ -768,10 +853,12 @@ function mergeList(arr, map) {
   }).sort((a, b) => (a.order || 0) - (b.order || 0));
 }
 function applyRemote(data) {
+  dataVersion++;
   guests = mergeList(guests, data.guests || {});
   tables = mergeList(tables, data.tables || {});
   rooms = mergeList(rooms, data.rooms || {});
   last = { g: clone(data.guests || {}), t: clone(data.tables || {}), r: clone(data.rooms || {}) };
+  applyRemoteDesign(data.design);
   const a = document.activeElement;
   if (a && a._sync) a._sync();
   renderSoon();
@@ -794,6 +881,7 @@ function startLocal() {
     const d = raw ? JSON.parse(raw) : null;
     if (d && Array.isArray(d.guests)) { guests = d.guests; tables = d.tables || []; rooms = d.rooms || []; } else seed();
   } catch (e) { seed(); }
+  try { const ds = JSON.parse(localStorage.getItem(DESIGN_KEY) || 'null'); if (ds) { design = Object.assign({}, DEFAULT_DESIGN, ds); lastDesign = clone(design); } } catch (e) {}
   setSync('Local only — add Firebase config to share');
   showApp();
   render();
@@ -1044,20 +1132,23 @@ $('form').addEventListener('submit', e => {
 
 /* ---------------- tabs / filters ---------------- */
 function setView(v) {
-  if (v !== view) window.scrollTo(0, 0);
+  if (v === view) { window.scrollTo(0, 0); render(); return; }   // tapping the tab you're on: back to the top
+  viewScroll[view] = window.scrollY;
   view = v;
   $('view-guests').hidden = v !== 'guests';
   $('view-tables').hidden = v !== 'tables';
   $('view-rooms').hidden = v !== 'rooms';
   $('view-arrivals').hidden = v !== 'arrivals';
   $('view-final').hidden = v !== 'final';
+  $('view-cards').hidden = v !== 'cards';
   $('tab-guests').setAttribute('aria-pressed', String(v === 'guests'));
   $('tab-tables').setAttribute('aria-pressed', String(v === 'tables'));
   $('tab-rooms').setAttribute('aria-pressed', String(v === 'rooms'));
   $('tab-arrivals').setAttribute('aria-pressed', String(v === 'arrivals'));
   $('tab-final').setAttribute('aria-pressed', String(v === 'final'));
   document.querySelector('.wrap').classList.toggle('tables-view', v === 'tables' || v === 'rooms');
-  render();
+  if (viewVersion[v] !== dataVersion || v === 'cards') render(); else renderStats();
+  window.scrollTo(0, viewScroll[v] || 0);
 }
 $('tab-guests').addEventListener('click', () => setView('guests'));
 $('tab-tables').addEventListener('click', () => setView('tables'));
@@ -1365,6 +1456,37 @@ function seatMenu(t, i, p) {
         seatIds(ot, [p.id], placeIdx(ot.seats, [p.id], null)); save(); close(); render();
       });
     });
+  });
+}
+// Tapping someone at a table: move just them, or their whole party (the ones at this table).
+function personMenu(t, i, p, ids) {
+  ids = ids || t.seats.filter(pid => pid && party(p.guest).some(m => m.id === pid));
+  const first = p.name.split(' ')[0];
+  const elsewhere = party(p.guest).filter(m => !ids.includes(m.id));
+  sheet(p.name, (box, close) => {
+    box.appendChild(make('p', 'phint', 'Seat ' + (i + 1) + ' at ' + t.name + (p.main ? '' : ' · with ' + fullName(p.guest))));
+    option(box, 'Move just ' + first + ' to another table', null, () => { close(); moveOneMenu(t, i, p); });
+    if (ids.length > 1) option(box, 'Move all ' + ids.length + ' of this party together', ids.map(id => party(p.guest).find(m => m.id === id).name).join(', '),
+      () => { close(); groupMenu(fullName(p.guest), t, ids); });
+    if (elsewhere.length) option(box, 'Bring the rest of the party to this table', elsewhere.map(m => m.name).join(', '), () => {
+      party(p.guest).forEach(m => unseatPerson(m.id));
+      if (!seatParty(p.guest, t)) { seatIds(t, ids, ids.map(id => t.seats.indexOf(id)).filter(j => j >= 0)); toast('Not enough free seats at ' + t.name); }
+      save(); close(); render();
+    });
+    option(box, 'Take ' + first + ' off this table', 'Back to Still standing', () => { t.seats[i] = null; save(); close(); render(); });
+  });
+}
+function moveOneMenu(t, i, p) {
+  sheet('Move ' + p.name + ' to…', (box, close) => {
+    let any = false;
+    tables.forEach(ot => {
+      if (ot.id === t.id || !freeCount(ot)) return;
+      any = true;
+      option(box, ot.name, plural(freeCount(ot), 'seat free', 'seats free'), () => {
+        seatIds(ot, [p.id], placeIdx(ot.seats, [p.id], null)); save(); close(); render(); toast(p.name + ' → ' + ot.name);
+      });
+    });
+    if (!any) box.appendChild(make('p', 'phint', 'No other table has a free seat.'));
   });
 }
 function seatPartyMenu(g) {
@@ -1681,26 +1803,30 @@ function renderTables() {
         byGuest[p.guest.id].people.push(p);
         byGuest[p.guest.id].seats.push(s);
       }
-      s.addEventListener('click', () => p ? seatMenu(t, i, p) : pickPersonForSeat(t, i));
+      s.addEventListener('click', () => p ? personMenu(t, i, p) : pickPersonForSeat(t, i));
       rt.appendChild(s);
     });
     card.appendChild(rt);
 
-    // One chip per party at this table: drag it to move that whole group, tap for options.
+    // Everyone at this table by name, with their seat number. People from one party sit together and share a colour.
+    // Drag a name to move just that person; tap it to move them, or the whole party.
     if (groups.length) {
       const chips = make('div', 'rt-parties');
       groups.forEach(gr => {
         const ids = gr.people.map(p => p.id);
-        const label = gr.people.some(p => p.main)
-          ? fullName(gr.g) + (ids.length > 1 ? ' +' + (ids.length - 1) : '')
-          : gr.people.map(p => p.name).join(', ');
-        const c = make('button', 'pchip');
-        c.style.setProperty('--h', hue[gr.g.id]);
-        c.title = gr.people.map(p => p.name).join(', ');
-        c.append(make('span', 'dot'), make('span', null, label));
-        draggable(c, () => ({ ids, title: label, hue: hue[gr.g.id], seated: true, lift: [c].concat(gr.seats), note: 'from ' + t.name }));
-        c.addEventListener('click', () => groupMenu(label, t, ids));
-        chips.appendChild(c);
+        gr.people.forEach((p, k) => {
+          const i = t.seats.indexOf(p.id);
+          const c = make('button', 'pchip');
+          c.style.setProperty('--h', hue[gr.g.id]);
+          c.title = p.name + (p.main ? '' : ' · with ' + fullName(gr.g)) + ' · seat ' + (i + 1);
+          c.setAttribute('aria-label', c.title);
+          c.append(make('span', 'dot'), make('span', 'sn', String(i + 1)), make('span', null, p.name));
+          if (p.age !== 'adult') c.appendChild(make('span', 'sn', p.age === 'infant' ? 'infant' : 'kid'));
+          draggable(c, () => ({ ids: [p.id], title: p.name, hue: hue[gr.g.id], seated: true, from: { c: t.id, i },
+            lift: [c, gr.seats[k]], note: p.main ? '' : 'with ' + fullName(gr.g) }));
+          c.addEventListener('click', () => personMenu(t, i, p, ids));
+          chips.appendChild(c);
+        });
       });
       card.appendChild(chips);
     }
@@ -2465,8 +2591,7 @@ function renderSoon() {
 }
 document.addEventListener('focusout', () => setTimeout(flushRender, 0));
 
-function render() {
-  if (drag) return; // endDrag() re-renders, so a remote update mid-drag doesn't pull the DOM out from under it
+function renderStats() {
   const people = activeGuests().flatMap(party);
   const called = guests.filter(g => g.called).length;
   $('s-called').textContent = called;
@@ -2478,18 +2603,397 @@ function render() {
   $('s-seated').textContent = people.filter(p => seatOf(p.id)).length;
   $('s-roomed').textContent = people.filter(p => roomOf(p.id)).length;
   $('bar').style.width = guests.length ? (called / guests.length * 100) + '%' : '0';
+}
+function render() {
+  if (drag) return; // endDrag() re-renders, so a remote update mid-drag doesn't pull the DOM out from under it
+  renderStats();
   if (view === 'guests' && editingInline()) { pendingRender = true; return; }
   pendingRender = false;
+  viewVersion[view] = dataVersion;
   if (view === 'guests') renderGuests();
   else if (view === 'tables') renderTables();
   else if (view === 'rooms') renderRooms();
   else if (view === 'arrivals') renderArrivals();
+  else if (view === 'cards') renderCards();
   else renderFinal();
 }
+
+/* ---------------- table cards ---------------- */
+// The look of the cards. Saved with the plan (Firebase), so phone and computer share it.
+const DEFAULT_DESIGN = {
+  size: 'A6', w: 105, h: 148, sheet: false,
+  titleMode: 'number', prefix: 'Stol ', titleFont: 'Instrument Serif', titleSize: 30, titleColor: '#a8894e', titleItalic: true, titleTop: 17,
+  line: true, lineColor: '#d6d0cd', lineWidth: 62, lineTop: 25,
+  namesFont: 'Georgia', namesSize: 11, namesColor: '#2a2124', namesLH: 1.5, namesTop: 31, namesBottom: 90,
+  order: 'seat', surnames: true, bg: '#ffffff', bgImage: '', border: true, includeEmpty: false
+};
+const CARD_SIZES = [['A6', 'A6 · 10.5 × 14.8 cm', 105, 148], ['A5', 'A5 · 14.8 × 21 cm', 148, 210], ['10x15', '10 × 15 cm', 100, 150],
+  ['12x17', '12 × 17 cm', 120, 170], ['custom', 'Custom size', 0, 0]];
+const CARD_FONTS = [
+  ['Instrument Serif', 'Instrument+Serif:ital@0;1'], ['Cormorant Garamond', 'Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600'],
+  ['Playfair Display', 'Playfair+Display:ital,wght@0,400;0,600;1,400;1,600'], ['EB Garamond', 'EB+Garamond:ital,wght@0,400;0,600;1,400;1,600'],
+  ['Lora', 'Lora:ital,wght@0,400;0,600;1,400;1,600'], ['Great Vibes', 'Great+Vibes'], ['Parisienne', 'Parisienne'], ['Allura', 'Allura'],
+  ['Montserrat', 'Montserrat:ital,wght@0,400;0,600;1,400;1,600'], ['Karla', 'Karla:ital,wght@0,400;0,600;1,400;1,600'],
+  ['Georgia', null], ['Times New Roman', null]
+];
+let design = Object.assign({}, DEFAULT_DESIGN), lastDesign = clone(DEFAULT_DESIGN), cardFit = {};
+const DESIGN_KEY = 'wedding-card-design';
+function loadFont(name) {
+  const f = CARD_FONTS.find(x => x[0] === name);
+  if (!f || !f[1] || document.querySelector('link[data-font="' + name + '"]')) return;
+  const l = document.createElement('link');
+  l.rel = 'stylesheet'; l.dataset.font = name;
+  l.href = 'https://fonts.googleapis.com/css2?family=' + f[1] + '&display=swap';
+  l.onload = () => { if (view === 'cards') document.fonts.ready.then(renderCardPreview); };
+  document.head.appendChild(l);
+}
+const fontCss = (name) => "'" + name.replace(/'/g, '') + "', " + (/(Vibes|Parisienne|Allura)/.test(name) ? 'cursive' : /(Montserrat|Karla)/.test(name) ? 'sans-serif' : 'serif');
+const safeColor = (c, d) => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : d;
+// Save only the parts of the design that changed (the background image is big, so it isn't re-sent every time).
+let designTimer = 0;
+function saveDesign() {
+  clearTimeout(designTimer);
+  designTimer = setTimeout(() => {
+    if (mode === 'local') { try { localStorage.setItem(DESIGN_KEY, JSON.stringify(design)); } catch (e) { toast('Could not save the design on this device'); } return; }
+    const upd = {};
+    Object.keys(design).forEach(k => { if (stable(design[k]) !== stable(lastDesign[k])) upd['design.' + k] = design[k]; });
+    lastDesign = clone(design);
+    if (Object.keys(upd).length) fb.updateDoc(planRef, upd).catch(e => toast('Design not saved (' + (e.code || e.message) + ')'));
+  }, 600);
+}
+function applyRemoteDesign(d) {
+  if (!d) return;
+  const next = Object.assign({}, DEFAULT_DESIGN, d);
+  if (stable(next) === stable(design)) return;
+  design = next; lastDesign = clone(next);
+  if (cardFormBuilt) syncCardForm();
+}
+
+// Who sits at a table, as they should appear on the card.
+const PLACEHOLDER = /^(dijete|dite|beba|bebica|cura|cure|decko|dečko|momak|zena|žena|muz|muž|zarucnica|zaručnica|zarucnik|zaručnik|partner|partnerica|pratnja|gost|prijatelj|prijateljica|njezin|njegov|\+)/i;
+function cardPeople(t) {
+  const idx = personIndex();
+  let ppl = t.seats.filter(Boolean).map(pid => idx[pid]).filter(Boolean);
+  const out = ppl.map(p => {
+    const g = p.guest, raw = p.main ? fullName(g) : (refOf(g, p.id) || {}).name || '';
+    let name = raw.trim(), warn = '';
+    if (!p.main) {
+      if (!name) { name = p.name; warn = 'has no name yet (with ' + fullName(g) + ')'; }
+      else if (PLACEHOLDER.test(name) || /\d/.test(name)) warn = 'looks like a placeholder (with ' + fullName(g) + ')';
+      else if (g.last && name.toLowerCase() === g.last.toLowerCase()) warn = 'is only a surname (with ' + fullName(g) + ')';
+      else if (!/\s/.test(name) && design.surnames && g.last) name = name + ' ' + g.last;
+      else if (!/\s/.test(name) && !design.surnames) warn = 'first name only (with ' + fullName(g) + ')';
+    }
+    return { name, warn, seat: t.seats.indexOf(p.id) };
+  });
+  if (design.order === 'alpha') out.sort((a, b) => a.name.localeCompare(b.name, 'hr'));
+  return out;
+}
+function cardTitle(t) {
+  if (design.titleMode === 'name') return t.name;
+  const lab = /mladenci/i.test(t.name) ? t.name : tableLabel(t);
+  return design.titleMode === 'prefix' && /^\d+$/.test(lab) ? (design.prefix || '') + lab : lab;
+}
+function cardTables() {
+  const rank = (t) => { const l = tableLabel(t); return /^\d+$/.test(l) ? [0, +l] : /^M/.test(l) ? [1, +(l.slice(1)) || 0] : l === 'S' ? [2, 0] : /mladenci/i.test(t.name) ? [3, 0] : [4, 0]; };
+  return tables.filter(t => design.includeEmpty || t.seats.some(Boolean))
+    .sort((a, b) => { const x = rank(a), y = rank(b); return x[0] - y[0] || x[1] - y[1] || a.name.localeCompare(b.name); });
+}
+function cardSize() {
+  const s = CARD_SIZES.find(x => x[0] === design.size);
+  return s && s[0] !== 'custom' ? { w: s[2], h: s[3] } : { w: Math.min(297, Math.max(40, +design.w || 105)), h: Math.min(420, Math.max(40, +design.h || 148)) };
+}
+function perSheet() {
+  const { w, h } = cardSize();
+  // Cards sit edge to edge on the A4 sheet (cut along the lines): four A6, or two 10 × 15 cm.
+  return { cols: Math.floor(210.5 / w), rows: Math.floor(297.5 / h) };
+}
+// The design image is kept in one shared style rule, so it isn't copied into every card.
+const hasCardImage = () => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(design.bgImage || '');
+function updateCardImageStyle() {
+  $('card-bg').textContent = hasCardImage() ? '.tcard.bgimg { background-image: url("' + design.bgImage + '"); }' : '';
+}
+function cardHTML(t, forPrint, extraClass) {
+  const d = design, { w, h } = cardSize();
+  const fit = cardFit[t.id] || d.namesSize;
+  const img = hasCardImage() ? ' bgimg' : '';
+  const names = cardPeople(t).map(p => '<div>' + esc(p.name) + '</div>').join('');
+  return '<div class="tcard' + (d.border ? ' bordered' : '') + img + (extraClass ? ' ' + extraClass : '') + '" data-t="' + esc(t.id) + '" style="width:' + w + 'mm;height:' +
+    (forPrint && !d.sheet ? (h - 0.4) : h) + 'mm;background-color:' + safeColor(d.bg, '#ffffff') + '">' +
+    '<div class="tc-title" style="top:' + d.titleTop + '%;font-family:' + fontCss(d.titleFont) + ';font-size:' + d.titleSize + 'pt;color:' +
+      safeColor(d.titleColor, '#a8894e') + ';font-style:' + (d.titleItalic ? 'italic' : 'normal') + '">' + esc(cardTitle(t)) + '</div>' +
+    (d.line ? '<div class="tc-line" style="top:' + d.lineTop + '%;width:' + d.lineWidth + '%;border-top:0.25mm solid ' + safeColor(d.lineColor, '#d6d0cd') + '"></div>' : '') +
+    '<div class="tc-names" style="top:' + d.namesTop + '%;bottom:' + (100 - d.namesBottom) + '%;font-family:' + fontCss(d.namesFont) +
+      ';font-size:' + fit + 'pt;line-height:' + d.namesLH + ';color:' + safeColor(d.namesColor, '#2a2124') + '"><div class="tc-in">' + names + '</div></div></div>';
+}
+
+// ---- the design form (built once, then only kept in step) ----
+let cardFormBuilt = false;
+const FIELDS = [];
+function field(group, key, label, type, opts) {
+  const wrap = make(type === 'check' ? 'label' : 'div', type === 'check' ? 'tc-check' : 'tc-f');
+  let input;
+  if (type === 'check') { input = make('input'); input.type = 'checkbox'; wrap.append(input, make('span', null, label)); }
+  else {
+    const id = 'tcf-' + key;
+    const lab = make(type === 'swatch' ? 'span' : 'label', null, label); if (type !== 'swatch') lab.htmlFor = id; wrap.appendChild(lab);
+    if (type === 'swatch') {
+      input = make('div', 'tc-swatches' + (opts.names ? ' names' : ''));
+      input.setAttribute('role', 'radiogroup'); input.setAttribute('aria-label', label);
+      CARD_FONTS.forEach(([name, q]) => {
+        const b = make('button', 'tc-sw');
+        b.dataset.v = name; b.setAttribute('role', 'radio');
+        const smp = make('span', 'smp', opts.sample);
+        smp.style.fontFamily = fontCss(name);
+        b.append(smp, make('span', 'fn', name + (q ? '' : ' (built in)')));
+        b.addEventListener('click', () => { input.value = name; commit(); });
+        input.appendChild(b);
+      });
+      wrap.appendChild(input);
+    } else if (type === 'select') { input = make('select'); opts.options.forEach(([v, l]) => { const o = make('option', null, l); o.value = v; input.appendChild(o); }); wrap.appendChild(input); }
+    else if (type === 'range') {
+      input = make('input'); input.type = 'range'; input.min = opts.min; input.max = opts.max; input.step = opts.step || 1;
+      const row = make('div', 'row'), val = make('span', 'val'); row.append(input, val); wrap.appendChild(row);
+      input._val = val; input._unit = opts.unit || '';
+    } else { input = make('input'); input.type = type; if (type === 'number') { input.min = opts.min; input.max = opts.max; } wrap.appendChild(input); }
+    input.id = id;
+  }
+  input.dataset.key = key;
+  const commit = () => {
+    let v = type === 'check' ? input.checked : type === 'range' || type === 'number' ? +input.value : input.value;
+    design[key] = v;
+    if (key === 'size') { const s = CARD_SIZES.find(x => x[0] === v); if (s && s[0] !== 'custom') { design.w = s[2]; design.h = s[3]; } }
+    if (key === 'titleFont' || key === 'namesFont') loadFont(v);
+    if (input._val) input._val.textContent = input.value + input._unit;
+    syncSwatches(); syncVisibility(); saveDesign(); renderCardPreview();
+  };
+  input.addEventListener(type === 'text' || type === 'range' ? 'input' : 'change', commit);
+  FIELDS.push({ key, input, type, wrap });
+  group.appendChild(wrap);
+  return wrap;
+}
+function group(title) { const g = make('div', 'tc-group'); g.appendChild(make('h3', null, title)); $('tc-form').appendChild(g); return g; }
+function buildCardForm() {
+  if (cardFormBuilt) return;
+  cardFormBuilt = true;
+  loadAllCardFonts();
+  let g = group('Card');
+  field(g, 'size', 'Card size', 'select', { options: CARD_SIZES.map(s => [s[0], s[1]]) });
+  field(g, 'w', 'Width (mm)', 'number', { min: 40, max: 297 }).dataset.show = 'custom';
+  field(g, 'h', 'Height (mm)', 'number', { min: 40, max: 420 }).dataset.show = 'custom';
+  field(g, 'sheet', 'Several cards on one A4 sheet', 'check');
+  g.appendChild(make('p', 'tc-hint', '')).id = 'tc-sheet-hint';
+  field(g, 'border', 'Thin border (cut line)', 'check');
+  field(g, 'includeEmpty', 'Also print tables with no guests', 'check');
+
+  g = group('Table number');
+  field(g, 'titleMode', 'Show', 'select', { options: [['number', 'Number only (1, 2, M1, Mladenci…)'], ['prefix', 'Text + number (e.g. Stol 1)'], ['name', 'Full table name']] });
+  field(g, 'prefix', 'Text before the number', 'text').dataset.show = 'prefix';
+  field(g, 'titleFont', 'Style — tap one', 'swatch', { sample: '12' });
+  field(g, 'titleItalic', 'Italic', 'check');
+  field(g, 'titleSize', 'Size', 'range', { min: 12, max: 72, unit: ' pt' });
+  field(g, 'titleColor', 'Colour', 'color');
+  field(g, 'titleTop', 'Position from top', 'range', { min: 4, max: 60, unit: '%' });
+
+  g = group('Line under the number');
+  field(g, 'line', 'Show the line', 'check');
+  field(g, 'lineColor', 'Colour', 'color');
+  field(g, 'lineWidth', 'Length', 'range', { min: 10, max: 95, unit: '%' });
+  field(g, 'lineTop', 'Position from top', 'range', { min: 4, max: 80, unit: '%' });
+
+  g = group('Names');
+  field(g, 'namesFont', 'Style — tap one', 'swatch', { sample: 'Ana Horvat', names: true });
+  field(g, 'namesSize', 'Size (shrinks by itself if a table is full)', 'range', { min: 6, max: 24, step: 0.5, unit: ' pt' });
+  field(g, 'namesColor', 'Colour', 'color');
+  field(g, 'namesLH', 'Space between lines', 'range', { min: 1, max: 2.4, step: 0.05, unit: '×' });
+  field(g, 'namesTop', 'Names area starts at', 'range', { min: 5, max: 85, unit: '%' });
+  field(g, 'namesBottom', 'Names area ends at', 'range', { min: 20, max: 98, unit: '%' });
+  field(g, 'order', 'Order', 'select', { options: [['seat', 'As seated (seat 1, 2, 3…)'], ['alpha', 'Alphabetical']] });
+  field(g, 'surnames', 'Add the family surname to people entered with a first name only', 'check');
+
+  g = group('Background — your own design');
+  field(g, 'bg', 'Background colour', 'color');
+  g.appendChild(make('p', 'tc-hint', 'Design the card in Canva or similar without names, save it as an image (PNG/JPG, portrait), upload it here, ' +
+    'then move the number and names with the sliders to where your design leaves space.'));
+  const up = make('div', 'tc-upload');
+  const file = make('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true; file.id = 'tc-file';
+  const pick = make('button', 'btn', 'Upload design image');
+  const thumb = make('img'); thumb.alt = 'Your card design'; thumb.id = 'tc-thumb';
+  const rm = make('button', 'ghost', 'Remove image'); rm.id = 'tc-rm';
+  pick.addEventListener('click', () => file.click());
+  file.addEventListener('change', () => { if (file.files[0]) useDesignImage(file.files[0]); file.value = ''; });
+  rm.addEventListener('click', () => { design.bgImage = ''; syncCardForm(); saveDesign(); renderCardPreview(); });
+  up.append(pick, thumb, rm, file);
+  g.appendChild(up);
+  const reset = make('button', 'ghost', 'Reset to the default design');
+  reset.addEventListener('click', () => {
+    if (!confirm('Reset all card settings (and remove your design image)?')) return;
+    design = Object.assign({}, DEFAULT_DESIGN); syncCardForm(); saveDesign(); renderCardPreview();
+  });
+  g.appendChild(reset);
+  syncCardForm();
+}
+function syncVisibility() {
+  FIELDS.forEach(f => {
+    const show = f.wrap.dataset.show;
+    if (show === 'custom') f.wrap.hidden = design.size !== 'custom';
+    if (show === 'prefix') f.wrap.hidden = design.titleMode !== 'prefix';
+  });
+  const { cols, rows } = perSheet(), n = cols * rows, hint = $('tc-sheet-hint');
+  if (hint) hint.textContent = n > 1 ? n + ' cards fit on one A4 sheet, with cut lines. Best for printing from a phone.' : 'This size is too big to fit more than one on A4.';
+  const sheetF = FIELDS.find(f => f.key === 'sheet');
+  if (sheetF) { sheetF.input.disabled = n < 2; if (n < 2 && design.sheet) design.sheet = false; }
+  if ($('tc-thumb')) { $('tc-thumb').hidden = !design.bgImage; if (design.bgImage) $('tc-thumb').src = design.bgImage; $('tc-rm').hidden = !design.bgImage; }
+}
+function syncSwatches() {
+  FIELDS.filter(f => f.type === 'swatch').forEach(f => {
+    const isTitle = f.key === 'titleFont';
+    f.input.querySelectorAll('.tc-sw').forEach(b => {
+      b.setAttribute('aria-checked', String(b.dataset.v === design[f.key]));
+      const smp = b.querySelector('.smp');
+      smp.style.color = safeColor(isTitle ? design.titleColor : design.namesColor, '#2a2124');
+      smp.style.fontStyle = isTitle && design.titleItalic ? 'italic' : 'normal';
+    });
+  });
+}
+// Load every card font (one request each, so a single failing font can't stop the others), so each sample shows in its own style.
+let allFontsLoaded = false;
+function loadAllCardFonts() {
+  if (allFontsLoaded) return;
+  CARD_FONTS.forEach(f => loadFont(f[0]));
+  allFontsLoaded = true;
+}
+function syncCardForm() {
+  FIELDS.forEach(f => {
+    if (f.type === 'swatch') return;
+    if (document.activeElement === f.input) return;
+    if (f.type === 'check') f.input.checked = !!design[f.key];
+    else f.input.value = design[f.key];
+    if (f.input._val) f.input._val.textContent = f.input.value + f.input._unit;
+  });
+  loadFont(design.titleFont); loadFont(design.namesFont);
+  syncSwatches(); syncVisibility();
+  if (view === 'cards') renderCardPreview();
+}
+// Shrink a big design image so it stays quick to save and load (Firebase keeps documents under 1 MB).
+function useDesignImage(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      let out = '';
+      for (const [max, q] of [[1600, 0.88], [1300, 0.82], [1000, 0.75], [800, 0.7]]) {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        const cx = c.getContext('2d');
+        cx.fillStyle = safeColor(design.bg, '#ffffff'); cx.fillRect(0, 0, c.width, c.height);
+        cx.drawImage(img, 0, 0, c.width, c.height);
+        out = c.toDataURL('image/jpeg', q);
+        if (out.length < 450000) break;
+      }
+      design.bgImage = out;
+      const ratio = img.height / img.width, { w, h } = cardSize();
+      syncCardForm(); saveDesign(); renderCardPreview();
+      if (Math.abs(ratio - h / w) > 0.04) toast('Tip: your image is a different shape from the card, so it gets cropped. Pick a matching card size.');
+      else toast('Design image added');
+    };
+    img.onerror = () => toast('That file is not an image I can read');
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ---- preview ----
+let previewTimer = 0;
+function renderCardPreview() {
+  cancelAnimationFrame(previewTimer);
+  previewTimer = requestAnimationFrame(() => {
+    const box = $('tc-preview');
+    if (!box || view !== 'cards') return;
+    const list = cardTables();
+    cardFit = {};
+    updateCardImageStyle();
+    box.innerHTML = '';
+    if (!list.length) { box.appendChild(make('div', 'empty tc-empty', tables.length ? 'No guests are seated yet. Seat people in the Tables tab first.' : 'No tables yet.')); return; }
+    const { w, h } = cardSize(), pxW = w * 96 / 25.4, pxH = h * 96 / 25.4;
+    list.forEach(t => {
+      const cellWrap = make('div');
+      const cell = make('div', 'tc-cell');
+      cell.innerHTML = cardHTML(t, false);
+      cellWrap.append(cell, make('div', 'tc-cap', t.name + ' · ' + plural(t.seats.filter(Boolean).length, 'guest', 'guests')));
+      box.appendChild(cellWrap);
+    });
+    const scaleAll = () => {
+      box.querySelectorAll('.tc-cell').forEach(cell => {
+        const k = cell.clientWidth / pxW;
+        cell.style.height = (pxH * k) + 'px';
+        cell.firstElementChild.style.transform = 'scale(' + k + ')';
+      });
+    };
+    scaleAll();
+    // Shrink the names on a card until they fit its names area.
+    box.querySelectorAll('.tcard').forEach(card => {
+      const area = card.querySelector('.tc-names'), inner = card.querySelector('.tc-in');
+      let size = design.namesSize;
+      while (inner.offsetHeight > area.clientHeight && size > 6) { size -= 0.5; area.style.fontSize = size + 'pt'; }
+      cardFit[card.dataset.t] = size;
+    });
+  });
+}
+addEventListener('resize', () => { if (view === 'cards') renderCardPreview(); });
+
+function renderCards() {
+  buildCardForm();
+  renderCardPreview();
+  // Names worth fixing before printing (placeholders, missing names).
+  const issues = [];
+  cardTables().forEach(t => cardPeople(t).forEach(p => { if (p.warn) issues.push(t.name + ': ' + p.name + ' ' + p.warn); }));
+  const unseated = activeGuests().flatMap(party).filter(p => !seatOf(p.id)).length;
+  const box = $('tc-warn'); box.innerHTML = '';
+  if (unseated) box.appendChild(make('p', null, plural(unseated, 'guest is', 'guests are') + ' not seated yet, so they are not on any card.'));
+  if (issues.length) {
+    box.appendChild(make('p', null, 'These names will be printed as they are. Fix them in the Guests tab (also add č, ć, š, ž where needed):'));
+    const ul = make('ul'); issues.slice(0, 40).forEach(i => ul.appendChild(make('li', null, i))); box.appendChild(ul);
+    if (issues.length > 40) box.appendChild(make('p', null, '…and ' + (issues.length - 40) + ' more.'));
+  }
+  $('tc-warnbox').hidden = !unseated && !issues.length;
+  $('tc-warn-sub').textContent = issues.length ? plural(issues.length, 'name', 'names') + ' to check' : '';
+}
+$('tc-back').addEventListener('click', () => setView('tables'));
+$('tc-print').addEventListener('click', async () => {
+  const list = cardTables();
+  if (!list.length) { toast('No seated tables to print'); return; }
+  const { w, h } = cardSize(), { cols, rows } = perSheet(), per = cols * rows;
+  let html = '';
+  if (design.sheet && per > 1) {
+    for (let i = 0; i < list.length; i += per) html += '<div class="tc-sheet">' + list.slice(i, i + per).map(t => cardHTML(t, true)).join('') + '</div>';
+    $('page-style').textContent = '@page { size: 210mm 297mm; margin: 0; }';
+  } else {
+    html = list.map(t => cardHTML(t, true, 'page')).join('');
+    $('page-style').textContent = '@page { size: ' + w + 'mm ' + h + 'mm; margin: 0; }';
+  }
+  updateCardImageStyle();
+  $('print').className = 'cards';
+  $('print').innerHTML = html;
+  // Wait for fonts and the background image, so nothing prints blank.
+  try { await document.fonts.ready; } catch (e) {}
+  if (design.bgImage) await new Promise(res => { const i = new Image(); i.onload = i.onerror = res; i.src = design.bgImage; });
+  window.print();
+});
+addEventListener('afterprint', () => { $('page-style').textContent = ''; $('print').className = ''; });
 
 /* ---------------- print / PDF ---------------- */
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 $('btn-print').addEventListener('click', () => {
+  sheet('Print', (box, close) => {
+    option(box, 'Seating plan & guest lists', 'Tables, rooms, checklist and final list', () => { close(); printLists(); });
+    option(box, 'Table cards', 'One card per table with everyone sitting there — design it first', () => { close(); setView('cards'); });
+  });
+});
+function printLists() {
+  $('print').className = '';
+  $('page-style').textContent = '';
   const idx = personIndex();
   let h = '<h2>Seating plan</h2>';
   if (!tables.length) h += '<p>No tables set up yet.</p>';
@@ -2552,7 +3056,7 @@ $('btn-print').addEventListener('click', () => {
   h += '</tbody></table>';
   $('print').innerHTML = h;
   window.print();
-});
+}
 
 /* ---------------- boot ---------------- */
 renderFormComps();
