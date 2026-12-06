@@ -494,7 +494,23 @@
   .tc-warn p { margin: 6px 0 4px; color: var(--muted); }
   .tc-warn ul { margin: 0; padding-left: 18px; }
   .tc-warn li { margin: 2px 0; }
-  .tc-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 22px; margin-top: 8px; }
+  .tc-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 22px; }
+  /* Live preview: one card that stays on screen while you change the settings. */
+  .tc-design { margin-top: 8px; }
+  .tc-live { position: sticky; top: var(--toph); z-index: 3; display: flex; align-items: center; gap: 14px; padding: 10px 0;
+    background: var(--surface); border-bottom: 1px solid var(--line); }
+  .tc-live .tc-cell { flex: 0 0 auto; }
+  .tc-live-side { flex: 1 1 auto; min-width: 0; display: grid; gap: 6px; justify-items: start; }
+  .tc-live-side .lbl { font-size: 12px; color: var(--muted); }
+  .tc-live-side .nm { font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+  .tc-live-nav { display: flex; gap: 6px; }
+  .tc-live-nav .btn { min-width: 44px; min-height: 40px; padding: 4px 10px; font-size: 20px; line-height: 1; }
+  .tc-live-nav .btn:disabled { opacity: .35; cursor: default; }
+  @media (min-width: 960px) {
+    .tc-design { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 26px; align-items: start; }
+    .tc-live { order: 2; top: calc(var(--toph) + 14px); flex-direction: column; align-items: center; gap: 10px; padding: 4px 0 0; border-bottom: 0; }
+    .tc-live-side { justify-items: center; text-align: center; }
+  }
   .tc-group { display: grid; gap: 9px; align-content: start; padding: 10px 0 8px; border-top: 1px solid var(--line); }
   .tc-group h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
   .tc-f { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
@@ -700,7 +716,20 @@
       </details>
       <details class="tc-box" id="tc-designbox">
         <summary><span class="t">Design</span><span class="s">Fonts, colours, sizes, your own background image</span><span class="chev" aria-hidden="true"></span></summary>
-        <div class="tc-form" id="tc-form"></div>
+        <div class="tc-design">
+          <div class="tc-live" id="tc-live">
+            <div class="tc-cell" id="tc-live-card"></div>
+            <div class="tc-live-side">
+              <span class="lbl">Live preview</span>
+              <span class="nm" id="tc-live-name"></span>
+              <div class="tc-live-nav">
+                <button type="button" class="btn" id="tc-live-prev" aria-label="Previous table">‹</button>
+                <button type="button" class="btn" id="tc-live-next" aria-label="Next table">›</button>
+              </div>
+            </div>
+          </div>
+          <div class="tc-form" id="tc-form"></div>
+        </div>
       </details>
       <div class="tc-preview" id="tc-preview"></div>
     </section>
@@ -2743,7 +2772,7 @@ function cardHTML(t, forPrint, extraClass) {
   const d = design, { w, h } = cardSize();
   const fit = cardFit[t.id] || d.namesSize;
   const img = hasCardImage() ? ' bgimg' : '';
-  const names = cardPeople(t).map(p => '<div>' + esc(p.name) + '</div>').join('');
+  const names = (t.sample ? t.sample.map(n => ({ name: n })) : cardPeople(t)).map(p => '<div>' + esc(p.name) + '</div>').join('');
   return '<div class="tcard' + (d.border ? ' bordered' : '') + img + (extraClass ? ' ' + extraClass : '') + '" data-t="' + esc(t.id) + '" style="width:' + w + 'mm;height:' +
     (forPrint && !d.sheet ? (h - 0.4) : h) + 'mm;background-color:' + safeColor(d.bg, '#ffffff') + '">' +
     '<div class="tc-title" style="top:' + d.titleTop + '%;font-family:' + fontCss(d.titleFont) + ';font-size:' + d.titleSize + 'pt;color:' +
@@ -2931,6 +2960,47 @@ function useDesignImage(file) {
 }
 
 // ---- preview ----
+// ---- live preview next to the settings ----
+// Before anyone is seated, a sample card stands in so the design can still be set up.
+const SAMPLE_TABLE = { id: '_sample', name: 'Table 1', seats: [],
+  sample: ['Ana Horvat', 'Ivan Horvat', 'Marko Kovač', 'Petra Kovač', 'Luka Babić', 'Maja Babić', 'Josip Novak', 'Ema Novak', 'Šime Jurić', 'Željka Jurić'] };
+let liveIdx = 0;
+function renderLiveCard(list) {
+  const cell = $('tc-live-card');
+  if (!cell || !$('tc-designbox').open) return;
+  const n = list.length;
+  if (liveIdx >= n) liveIdx = Math.max(0, n - 1);
+  const t = n ? list[liveIdx] : SAMPLE_TABLE;
+  const { w, h } = cardSize(), pxW = w * 96 / 25.4, pxH = h * 96 / 25.4;
+  const side = matchMedia('(min-width: 960px)').matches;
+  const toph = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 0;
+  // Beside the settings on a wide screen; a small card pinned to the top on a phone.
+  const maxW = side ? $('tc-live').clientWidth : Math.min(170, innerWidth * 0.42);
+  const maxH = side ? Math.max(220, innerHeight - toph - 150) : Math.min(240, innerHeight * 0.34);
+  const k = Math.min(maxW / pxW, maxH / pxH);
+  cell.style.width = (pxW * k) + 'px';
+  cell.style.height = (pxH * k) + 'px';
+  cell.innerHTML = cardHTML(t, false);
+  const card = cell.firstElementChild;
+  card.style.transform = 'scale(' + k + ')';
+  const area = card.querySelector('.tc-names'), inner = card.querySelector('.tc-in');
+  let size = design.namesSize;
+  area.style.fontSize = size + 'pt';
+  while (inner.offsetHeight > area.clientHeight && size > 6) { size -= 0.5; area.style.fontSize = size + 'pt'; }
+  $('tc-live-name').textContent = n ? t.name + ' · ' + plural(t.seats.filter(Boolean).length, 'guest', 'guests')
+    : 'Sample names — seat guests to see the real ones';
+  $('tc-live-prev').disabled = $('tc-live-next').disabled = n < 2;
+}
+function stepLive(d) {
+  const n = cardTables().length;
+  if (n < 2) return;
+  liveIdx = (liveIdx + d + n) % n;
+  renderCardPreview();
+}
+$('tc-live-prev').addEventListener('click', () => stepLive(-1));
+$('tc-live-next').addEventListener('click', () => stepLive(1));
+$('tc-designbox').addEventListener('toggle', () => { if (view === 'cards') renderCardPreview(); });
+
 let previewTimer = 0;
 function renderCardPreview() {
   cancelAnimationFrame(previewTimer);
@@ -2940,6 +3010,7 @@ function renderCardPreview() {
     const list = cardTables();
     cardFit = {};
     updateCardImageStyle();
+    renderLiveCard(list);
     box.innerHTML = '';
     if (!list.length) { box.appendChild(make('div', 'empty tc-empty', tables.length ? 'No guests are seated yet. Seat people in the Tables tab first.' : 'No tables yet.')); return; }
     const { w, h } = cardSize(), pxW = w * 96 / 25.4, pxH = h * 96 / 25.4;
@@ -2947,6 +3018,14 @@ function renderCardPreview() {
       const cellWrap = make('div');
       const cell = make('div', 'tc-cell');
       cell.innerHTML = cardHTML(t, false);
+      cell.style.cursor = 'pointer';
+      cell.title = 'Show this table in the live preview';
+      cell.addEventListener('click', () => {
+        liveIdx = list.indexOf(t);
+        const box2 = $('tc-designbox');
+        if (!box2.open) box2.open = true; else renderCardPreview();
+        box2.scrollIntoView({ block: 'start' });
+      });
       cellWrap.append(cell, make('div', 'tc-cap', t.name + ' · ' + plural(t.seats.filter(Boolean).length, 'guest', 'guests')));
       box.appendChild(cellWrap);
     });
