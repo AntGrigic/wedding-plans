@@ -199,7 +199,7 @@
   .hm-legend i.p { background: color-mix(in srgb, var(--sage) 38%, var(--surface)); border-color: var(--sage); }
   .hm-legend i.f { background: var(--sage); border-color: var(--sage); }
   .hm-legend i.e { background: transparent; border-style: dashed; }
-  .hallfill { margin-top: 6px; padding: 4px 0; font-size: 13px; }
+  .hallfill, .hallpdf { margin-top: 6px; padding: 4px 0; font-size: 13px; }
   .hallsetup { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 8px; font-size: 13.5px; color: var(--muted); }
   .hallsetup p { margin: 0; flex: 1 1 240px; }
   .rtable.flash { animation: tflash 1.4s ease-out; }
@@ -484,6 +484,8 @@
   /* ---- table cards (place cards for each table) ---- */
   .cbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
   .cbar h2 { flex: 1 1 auto; font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 27px; margin: 0; }
+  .cacts { display: flex; gap: 8px; }
+  @media (max-width: 560px) { .cacts { flex: 1 1 100%; } .cacts .btn { flex: 1 1 0; } }
   .tc-box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; }
   .tc-box > summary { cursor: pointer; display: flex; align-items: baseline; gap: 10px; list-style: none; }
   .tc-box > summary::-webkit-details-marker { display: none; }
@@ -556,7 +558,7 @@
 
   #print { display: none; }
   @media print {
-    .wrap, .scrim { display: none !important; }
+    .wrap, .scrim, .toast { display: none !important; }
     #print { display: block; font-family: Karla, Arial, sans-serif; color: #000; background: #fff; }
     @page { margin: 12mm; }
     #print h2 { font-size: 15pt; margin: 0 0 8pt; border-bottom: 1pt solid #000; padding-bottom: 3pt; }
@@ -708,7 +710,10 @@
       <div class="cbar">
         <button class="btn" id="tc-back">← Back</button>
         <h2>Table cards</h2>
-        <button class="btn accent" id="tc-print">Print cards</button>
+        <div class="cacts">
+          <button class="btn" id="tc-print">Print</button>
+          <button class="btn accent" id="tc-pdf">Download PDF</button>
+        </div>
       </div>
       <details class="tc-box" id="tc-warnbox" hidden open>
         <summary><span class="t">Check before printing</span><span class="s" id="tc-warn-sub"></span><span class="chev" aria-hidden="true"></span></summary>
@@ -1478,6 +1483,9 @@ function renderHallMap() {
   });
   legend.appendChild(make('span', null, 'Tap a spot to choose its table'));
   box.appendChild(legend);
+  const pdf = make('button', 'ghost hallpdf', 'Download hall plan (PDF)');
+  pdf.addEventListener('click', exportHallPdf);
+  box.appendChild(pdf);
   if (used < HALL.length) {
     const fill = make('button', 'ghost hallfill', 'Create new tables for the ' + plural(HALL.length - used, 'empty spot', 'empty spots'));
     fill.addEventListener('click', fillEmptySpots);
@@ -2693,11 +2701,13 @@ const CARD_FONTS = [
 ];
 let design = Object.assign({}, DEFAULT_DESIGN), lastDesign = clone(DEFAULT_DESIGN), cardFit = {};
 const DESIGN_KEY = 'wedding-card-design';
+const fontCssReady = {};
 function loadFont(name) {
   const f = CARD_FONTS.find(x => x[0] === name);
   if (!f || !f[1] || document.querySelector('link[data-font="' + name + '"]')) return;
   const l = document.createElement('link');
   l.rel = 'stylesheet'; l.dataset.font = name;
+  fontCssReady[name] = new Promise(res => { l.addEventListener('load', res); l.addEventListener('error', res); });
   l.href = 'https://fonts.googleapis.com/css2?family=' + f[1] + '&display=swap';
   l.onload = () => { if (view === 'cards') document.fonts.ready.then(renderCardPreview); };
   document.head.appendChild(l);
@@ -2749,10 +2759,14 @@ function cardTitle(t) {
   const lab = /mladenci/i.test(t.name) ? t.name : tableLabel(t);
   return design.titleMode === 'prefix' && /^\d+$/.test(lab) ? (design.prefix || '') + lab : lab;
 }
-function cardTables() {
+// Tables in reading order: 1, 2, 3 … then the small tables, the musicians, Mladenci.
+function byTableOrder(a, b) {
   const rank = (t) => { const l = tableLabel(t); return /^\d+$/.test(l) ? [0, +l] : /^M/.test(l) ? [1, +(l.slice(1)) || 0] : l === 'S' ? [2, 0] : /mladenci/i.test(t.name) ? [3, 0] : [4, 0]; };
-  return tables.filter(t => design.includeEmpty || t.seats.some(Boolean))
-    .sort((a, b) => { const x = rank(a), y = rank(b); return x[0] - y[0] || x[1] - y[1] || a.name.localeCompare(b.name); });
+  const x = rank(a), y = rank(b);
+  return x[0] - y[0] || x[1] - y[1] || a.name.localeCompare(b.name);
+}
+function cardTables() {
+  return tables.filter(t => design.includeEmpty || t.seats.some(Boolean)).sort(byTableOrder);
 }
 function cardSize() {
   const s = CARD_SIZES.find(x => x[0] === design.size);
@@ -3088,12 +3102,280 @@ $('tc-print').addEventListener('click', async () => {
 });
 addEventListener('afterprint', () => { $('page-style').textContent = ''; $('print').className = ''; });
 
+/* ---------------- PDF download ----------------
+   Each page is drawn on a canvas at print resolution and stored in the PDF as a picture.
+   The PDF file itself is written here, so nothing extra has to be loaded. */
+const PDF_DPI = 300;
+function pdfCanvas(wmm, hmm, dpi) {
+  const c = document.createElement('canvas');
+  c.width = Math.round(wmm / 25.4 * dpi); c.height = Math.round(hmm / 25.4 * dpi);
+  // In the page (off screen) with these styles, so numbers are drawn full height like in the preview.
+  c.style.cssText = 'position:fixed;left:-99999px;top:0;width:10px;height:10px;font-feature-settings:"lnum" 1;font-variant-numeric:lining-nums';
+  document.body.appendChild(c);
+  return c;
+}
+const canvasJpeg = (c, q) => new Promise((res, rej) => c.toBlob(b => b ? b.arrayBuffer().then(a => res(new Uint8Array(a))) : rej(new Error('no image')), 'image/jpeg', q || 0.92));
+// pages: [{ wmm, hmm, pw, ph, jpeg }] -> a PDF file (one picture per page)
+function buildPdf(pages) {
+  const enc = new TextEncoder(), parts = [], offsets = [];
+  let pos = 0;
+  const push = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); pos += b.length; };
+  const obj = (n, body, stream) => {
+    offsets[n] = pos;
+    push(n + ' 0 obj\n' + body + '\n');
+    if (stream) { push('stream\n'); push(stream); push('\nendstream\n'); }
+    push('endobj\n');
+  };
+  push('%PDF-1.4\n%âãÏÓ\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [' + pages.map((_, i) => (3 + i * 3) + ' 0 R').join(' ') + '] /Count ' + pages.length + ' >>');
+  pages.forEach((p, i) => {
+    const a = 3 + i * 3, W = (p.wmm * 72 / 25.4).toFixed(2), H = (p.hmm * 72 / 25.4).toFixed(2);
+    obj(a, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /XObject << /Im0 ' + (a + 2) + ' 0 R >> >> /Contents ' + (a + 1) + ' 0 R >>');
+    const content = enc.encode('q ' + W + ' 0 0 ' + H + ' 0 0 cm /Im0 Do Q');
+    obj(a + 1, '<< /Length ' + content.length + ' >>', content);
+    obj(a + 2, '<< /Type /XObject /Subtype /Image /Width ' + p.pw + ' /Height ' + p.ph +
+      ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.jpeg.length + ' >>', p.jpeg);
+  });
+  const total = 3 + pages.length * 3, xref = pos;
+  let x = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
+  for (let i = 1; i < total; i++) x += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+  push(x + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+  return new Blob(parts, { type: 'application/pdf' });
+}
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; a.style.display = 'none';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 30000);
+}
+// Make sure a font (and the letters we need from it, like č ć š ž) is loaded before drawing with it.
+async function fontsFor(list) {
+  for (const [name, spec, text] of list) {
+    loadFont(name);
+    try { if (fontCssReady[name]) await Promise.race([fontCssReady[name], new Promise(r => setTimeout(r, 6000))]); } catch (e) {}
+    try { await document.fonts.load(spec, text || 'Aa1'); } catch (e) {}
+  }
+}
+function wrapLine(ctx, text, maxW) {
+  if (ctx.measureText(text).width <= maxW) return [text];
+  const out = []; let cur = '';
+  text.split(/\s+/).forEach(w => {
+    const next = cur ? cur + ' ' + w : w;
+    if (cur && ctx.measureText(next).width > maxW) { out.push(cur); cur = w; } else cur = next;
+  });
+  if (cur) out.push(cur);
+  return out;
+}
+// Lines of text placed the way a browser places them: each line centred in its own line box.
+function drawLines(ctx, lines, x, top, lineH, fontPx) {
+  const m = ctx.measureText('Hg');
+  const asc = m.fontBoundingBoxAscent != null ? m.fontBoundingBoxAscent : fontPx * 0.8;
+  const desc = m.fontBoundingBoxDescent != null ? m.fontBoundingBoxDescent : fontPx * 0.2;
+  ctx.textBaseline = 'alphabetic';
+  lines.forEach((ln, i) => ctx.fillText(ln, x, top + i * lineH + (lineH - (asc + desc)) / 2 + asc));
+}
+const loadImage = (src) => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+
+// One table card, drawn exactly like the preview. x0, y0, W, H in canvas pixels.
+function drawCard(ctx, t, x0, y0, W, H, dpi, bg, cutLine) {
+  const d = design, pt = dpi / 72, mm = dpi / 25.4;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x0, y0, W, H); ctx.clip();
+  ctx.fillStyle = safeColor(d.bg, '#ffffff'); ctx.fillRect(x0, y0, W, H);
+  if (bg) {  // like background-size: cover, centred
+    const k = Math.max(W / bg.width, H / bg.height), bw = bg.width * k, bh = bg.height * k;
+    ctx.drawImage(bg, x0 + (W - bw) / 2, y0 + (H - bh) / 2, bw, bh);
+  }
+  ctx.textAlign = 'center';
+  // number / name of the table
+  const tpx = d.titleSize * pt;
+  ctx.font = (d.titleItalic ? 'italic ' : '') + '400 ' + tpx + 'px ' + fontCss(d.titleFont);
+  ctx.fillStyle = safeColor(d.titleColor, '#a8894e');
+  const tl = wrapLine(ctx, cardTitle(t), W * 0.9);
+  drawLines(ctx, tl, x0 + W / 2, y0 + H * d.titleTop / 100 - tl.length * tpx * 1.1 / 2, tpx * 1.1, tpx);
+  if (d.line) {
+    const lw = W * d.lineWidth / 100;
+    ctx.fillStyle = safeColor(d.lineColor, '#d6d0cd');
+    ctx.fillRect(x0 + (W - lw) / 2, y0 + H * d.lineTop / 100, lw, Math.max(1, 0.25 * mm));
+  }
+  // names: shrink until they fit their area, then centre the block in it
+  const names = t.sample ? t.sample : cardPeople(t).map(p => p.name);
+  const aTop = y0 + H * d.namesTop / 100, aH = H * (d.namesBottom - d.namesTop) / 100, aW = W * 0.86;
+  let size = d.namesSize, lines = [];
+  for (;;) {
+    ctx.font = '400 ' + (size * pt) + 'px ' + fontCss(d.namesFont);
+    lines = names.flatMap(n => wrapLine(ctx, n, aW));
+    if (lines.length * size * pt * d.namesLH <= aH || size <= 6) break;
+    size -= 0.5;
+  }
+  ctx.fillStyle = safeColor(d.namesColor, '#2a2124');
+  const lh = size * pt * d.namesLH;
+  drawLines(ctx, lines, x0 + W / 2, aTop + (aH - lines.length * lh) / 2, lh, size * pt);
+  ctx.restore();
+  if (cutLine || d.border) {
+    const th = Math.max(1, (cutLine ? 0.2 : 0.25) * mm);
+    ctx.save();
+    ctx.strokeStyle = cutLine ? '#bdbdbd' : '#cfcfcf'; ctx.lineWidth = th;
+    if (cutLine) ctx.setLineDash([1.6 * mm, 1.2 * mm]);
+    ctx.strokeRect(x0 + th / 2, y0 + th / 2, W - th, H - th);
+    ctx.restore();
+  }
+}
+let pdfBusy = false;
+async function exportCardsPdf() {
+  const list = cardTables();
+  if (!list.length) { toast('No seated tables yet — seat guests in the Tables tab first'); return; }
+  if (pdfBusy) return;
+  pdfBusy = true;
+  const btn = $('tc-pdf'), label = btn.textContent;
+  btn.disabled = true;
+  try {
+    const d = design, { w, h } = cardSize(), { cols, rows } = perSheet(), per = cols * rows, sheetMode = d.sheet && per > 1;
+    btn.textContent = 'Preparing…';
+    await fontsFor([
+      [d.titleFont, (d.titleItalic ? 'italic ' : '') + '400 40px ' + fontCss(d.titleFont), list.map(cardTitle).join(' ')],
+      [d.namesFont, '400 20px ' + fontCss(d.namesFont), list.flatMap(t => cardPeople(t).map(p => p.name)).join(' ')]
+    ]);
+    const bg = hasCardImage() ? await loadImage(d.bgImage) : null;
+    const pages = [], mm = PDF_DPI / 25.4;
+    const pageCount = sheetMode ? Math.ceil(list.length / per) : list.length;
+    const c = sheetMode ? pdfCanvas(210, 297, PDF_DPI) : pdfCanvas(w, h, PDF_DPI), ctx = c.getContext('2d');
+    for (let i = 0; i < pageCount; i++) {
+      btn.textContent = 'Page ' + (i + 1) + ' of ' + pageCount + '…';
+      await new Promise(r => setTimeout(r, 0));   // let the button text update
+      if (sheetMode) {
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+        const chunk = list.slice(i * per, (i + 1) * per), usedRows = Math.ceil(chunk.length / cols);
+        const top = (297 - usedRows * h) / 2;
+        chunk.forEach((t, k) => {
+          const row = Math.floor(k / cols), inRow = Math.min(cols, chunk.length - row * cols), left = (210 - inRow * w) / 2;
+          drawCard(ctx, t, (left + (k % cols) * w) * mm, (top + row * h) * mm, w * mm, h * mm, PDF_DPI, bg, true);
+        });
+        pages.push({ wmm: 210, hmm: 297, pw: c.width, ph: c.height, jpeg: await canvasJpeg(c) });
+      } else {
+        drawCard(ctx, list[i], 0, 0, c.width, c.height, PDF_DPI, bg, false);
+        pages.push({ wmm: w, hmm: h, pw: c.width, ph: c.height, jpeg: await canvasJpeg(c) });
+      }
+    }
+    c.remove();
+    downloadBlob(buildPdf(pages), 'table-cards.pdf');
+    toast('table-cards.pdf downloaded · ' + plural(pages.length, 'page', 'pages'));
+  } catch (e) {
+    toast('Could not make the PDF (' + (e.message || e) + '). Use Print → Save as PDF instead.');
+  } finally {
+    btn.disabled = false; btn.textContent = label; pdfBusy = false;
+  }
+}
+$('tc-pdf').addEventListener('click', exportCardsPdf);
+
+// Hall plan: page 1 the hall with every table, then who sits at each table. A4 landscape.
+async function exportHallPdf() {
+  if (pdfBusy) return;
+  if (!tables.length) { toast('No tables yet'); return; }
+  pdfBusy = true;
+  toast('Making the hall plan PDF…');
+  try {
+    const DPI = 220, mm = DPI / 25.4, pt = DPI / 72, PW = 297, PH = 210, M = 12;
+    const listed = tables.filter(t => spotById(t.spot) || t.seats.some(Boolean)).sort(byTableOrder);
+    const allText = listed.map(t => t.name + ' ' + cardPeople(t).map(p => p.name).join(' ')).join(' ') + ' KUHINJA BINA SVIRAČI MLADOŽENJA MLADA ULAZ GOSTIJU WC';
+    await fontsFor([['Karla', "400 20px 'Karla'", allText], ['Karla', "600 20px 'Karla'", allText], ['Instrument Serif', "400 30px 'Instrument Serif'", 'Hall plan Seating by table 0123456789']]);
+    const c = pdfCanvas(PW, PH, DPI), ctx = c.getContext('2d'), pages = [];
+    const INK = '#1e1a1b', MUTED = '#6f6668', LINE = '#b9b1b2';
+    const sans = (w, px) => w + ' ' + px + "px 'Karla', Arial, sans-serif", serif = (px) => '400 ' + px + "px 'Instrument Serif', Georgia, serif";
+    const seated = tables.reduce((n, t) => n + t.seats.filter(Boolean).length, 0);
+    const header = (title, sub) => {
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = INK; ctx.font = serif(24 * pt); ctx.fillText(title, M * mm, (M + 8) * mm);
+      ctx.textAlign = 'right'; ctx.fillStyle = MUTED; ctx.font = sans(400, 10 * pt); ctx.fillText(sub, (PW - M) * mm, (M + 8) * mm);
+      ctx.fillStyle = LINE; ctx.fillRect(M * mm, (M + 11.5) * mm, (PW - 2 * M) * mm, Math.max(1, 0.2 * mm));
+    };
+
+    // ---- page 1: the hall ----
+    header('Hall plan', plural(tables.filter(t => spotById(t.spot)).length, 'table', 'tables') + ' on the plan · ' + plural(seated, 'guest', 'guests') + ' seated');
+    const VX = 335, VY = 150, VW = 780, VH = 610;                       // the drawing's own coordinates
+    const aw = (PW - 2 * M) * mm, ah = (PH - M - (M + 16)) * mm, k = Math.min(aw / VW, ah / VH);
+    const ox = M * mm + (aw - VW * k) / 2 - VX * k, oy = (M + 16) * mm + (ah - VH * k) / 2 - VY * k;
+    const X = (x) => ox + x * k, Y = (y) => oy + y * k;
+    ctx.lineJoin = 'round'; ctx.strokeStyle = '#8f8789'; ctx.lineWidth = 4 * k;
+    ctx.beginPath();
+    [[352, 183], [1095, 183], [1095, 490], [925, 490], [925, 700], [712, 700], [712, 745], [540, 745], [540, 700], [352, 700]]
+      .forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)));
+    ctx.closePath(); ctx.stroke();
+    const boxLabel = (x, y, w, h, r, text) => {
+      ctx.fillStyle = '#f3f1f1'; ctx.strokeStyle = '#8f8789'; ctx.lineWidth = 1.4 * k;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X(x), Y(y), w * k, h * k, r * k) : ctx.rect(X(x), Y(y), w * k, h * k); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = MUTED; ctx.font = sans(600, 12 * k); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, X(x + w / 2), Y(y + h / 2));
+    };
+    boxLabel(575, 160, 76, 26, 3, 'KUHINJA'); boxLabel(555, 248, 122, 48, 14, 'BINA / SVIRAČI');
+    ctx.fillStyle = MUTED; ctx.font = sans(600, 12 * k); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    [[470, 640, 'MLADOŽENJA'], [770, 640, 'MLADA'], [398, 688, '← ULAZ GOSTIJU'], [880, 688, 'WC →']].forEach(([x, y, tx]) => ctx.fillText(tx, X(x), Y(y)));
+    HALL.forEach(h => {
+      const t = tableAt(h.short), r = h.kind === 'small' || h.kind === 'band' ? 21 : 29;
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = t ? INK : '#a9a1a3'; ctx.lineWidth = (t ? 2 : 1.4) * k;
+      ctx.setLineDash(t ? [] : [5 * k, 4 * k]);
+      ctx.beginPath();
+      if (h.kind === 'head') { ctx.roundRect ? ctx.roundRect(X(h.x - 64), Y(h.y - 18), 128 * k, 36 * k, 9 * k) : ctx.rect(X(h.x - 64), Y(h.y - 18), 128 * k, 36 * k); }
+      else ctx.arc(X(h.x), Y(h.y), r * k, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      if (!t) return;
+      const label = h.kind === 'head' ? (t.name.length <= 12 ? t.name : tableLabel(t)) : tableLabel(t);
+      ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = sans(600, (label.length > 3 ? 16 : label.length > 2 || r < 25 ? 19 : 24) * k);
+      ctx.fillText(label, X(h.x), Y(h.y + 1));
+    });
+    pages.push({ wmm: PW, hmm: PH, pw: c.width, ph: c.height, jpeg: await canvasJpeg(c, 0.93) });
+
+    // ---- next pages: who sits where, table by table ----
+    const COLS = 4, GAP = 7, colW = (PW - 2 * M - (COLS - 1) * GAP) / COLS, TOP = M + 18, BOTTOM = PH - M;
+    const HEAD = 6.2, ROW = 4.5, AFTER = 5;
+    let col = 0, y = TOP, pageNo = 0, started = false;
+    const newPage = async () => {
+      if (started) pages.push({ wmm: PW, hmm: PH, pw: c.width, ph: c.height, jpeg: await canvasJpeg(c, 0.93) });
+      started = true; pageNo++; col = 0; y = TOP;
+      header('Seating by table', plural(listed.length, 'table', 'tables') + ' · ' + plural(seated, 'guest', 'guests') + (pageNo > 1 ? ' · page ' + pageNo : ''));
+    };
+    await newPage();
+    for (const t of listed) {
+      const ppl = cardPeople(t).slice().sort((a, b) => a.seat - b.seat);
+      const hgt = HEAD + Math.max(1, ppl.length) * ROW + AFTER;
+      if (y + hgt - AFTER > BOTTOM && y > TOP) { col++; y = TOP; if (col >= COLS) await newPage(); }
+      const x = M + col * (colW + GAP);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = INK; ctx.font = sans(600, 11 * pt);
+      let nm = t.name; while (ctx.measureText(nm).width > (colW - 14) * mm && nm.length > 4) nm = nm.slice(0, -2).trimEnd() + '…';
+      ctx.fillText(nm, x * mm, (y + 4) * mm);
+      ctx.textAlign = 'right'; ctx.fillStyle = MUTED; ctx.font = sans(400, 8.5 * pt);
+      ctx.fillText(ppl.length + ' / ' + t.seats.length, (x + colW) * mm, (y + 4) * mm);
+      ctx.fillStyle = LINE; ctx.fillRect(x * mm, (y + 5.4) * mm, colW * mm, Math.max(1, 0.15 * mm));
+      ctx.textAlign = 'left';
+      if (!ppl.length) { ctx.fillStyle = MUTED; ctx.font = sans(400, 9.5 * pt); ctx.fillText('— no guests yet', x * mm, (y + HEAD + 3.4) * mm); }
+      ppl.forEach((p, i) => {
+        const yy = (y + HEAD + i * ROW + 3.4) * mm;
+        ctx.fillStyle = MUTED; ctx.font = sans(400, 8 * pt); ctx.fillText(String(p.seat + 1), x * mm, yy);
+        ctx.fillStyle = INK; ctx.font = sans(400, 9.5 * pt);
+        let n = p.name; while (ctx.measureText(n).width > (colW - 6) * mm && n.length > 4) n = n.slice(0, -2).trimEnd() + '…';
+        ctx.fillText(n, (x + 6) * mm, yy);
+      });
+      y += hgt;
+    }
+    pages.push({ wmm: PW, hmm: PH, pw: c.width, ph: c.height, jpeg: await canvasJpeg(c, 0.93) });
+    c.remove();
+    downloadBlob(buildPdf(pages), 'hall-plan.pdf');
+    toast('hall-plan.pdf downloaded · ' + plural(pages.length, 'page', 'pages'));
+  } catch (e) {
+    toast('Could not make the PDF (' + (e.message || e) + ')');
+  } finally { pdfBusy = false; }
+}
+
 /* ---------------- print / PDF ---------------- */
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 $('btn-print').addEventListener('click', () => {
-  sheet('Print', (box, close) => {
-    option(box, 'Seating plan & guest lists', 'Tables, rooms, checklist and final list', () => { close(); printLists(); });
-    option(box, 'Table cards', 'One card per table with everyone sitting there — design it first', () => { close(); setView('cards'); });
+  sheet('Print & PDF', (box, close) => {
+    option(box, 'Hall plan — download PDF', 'The hall with every table, then who sits at each table', () => { close(); exportHallPdf(); });
+    option(box, 'Table cards', 'One card per table with everyone sitting there — design, then download the PDF or print', () => { close(); setView('cards'); });
+    option(box, 'Seating plan & guest lists — print', 'Tables, rooms, checklist and final list', () => { close(); printLists(); });
   });
 });
 function printLists() {
