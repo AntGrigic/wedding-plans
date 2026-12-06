@@ -131,6 +131,7 @@
   .addset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .addlabel { font-size: 14px; font-weight: 600; margin-right: 2px; }
   .toolbar .accent { margin-left: auto; }
+  #arrange[hidden] { display: none; }
   .totals { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; color: var(--muted); }
   .totals strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
   .btn { font: inherit; font-size: 14px; padding: 10px 14px; border-radius: 9px; border: 1px solid var(--line);
@@ -431,6 +432,32 @@
   .sheet .close { display: block; width: 100%; margin-top: 6px; min-height: 44px; font: inherit; font-size: 15px; color: var(--ink);
     background: transparent; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
   body.sheet-open { overflow: hidden; }
+  /* Arrange tables: a list you drag or step into the order you want. */
+  .sheet.arr { display: flex; flex-direction: column; overflow: hidden; }
+  .sheet.arr > * { flex: 0 0 auto; }
+  .arr-hint { margin: -4px 0 10px; font-size: 13.5px; color: var(--muted); }
+  .arr-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 13.5px; color: var(--muted); }
+  .arr-quick button { font: inherit; font-size: 13.5px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line);
+    background: transparent; color: var(--ink); cursor: pointer; }
+  .sheet.arr .arr-list { flex: 1 1 auto; min-height: 120px; overflow-y: auto; overscroll-behavior: contain; list-style: none; margin: 0 -4px; padding: 0 4px; }
+  .arr-row { display: flex; align-items: center; gap: 4px; height: 50px; margin-bottom: 6px; padding: 0 4px 0 0; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--paper); position: relative; }
+  .arr-list.sorting .arr-row { transition: transform .14s ease; }
+  .arr-list.sorting .arr-row.lift { transition: none; z-index: 2; background: var(--surface); border-color: var(--claret);
+    box-shadow: 0 6px 18px rgba(20,12,14,.22); }
+  .arr-row.here { border-color: var(--claret); }
+  .arr-grip { flex: 0 0 44px; align-self: stretch; display: grid; place-items: center; border: 0; background: none; color: var(--muted);
+    cursor: grab; touch-action: none; padding: 0; }
+  .arr-grip svg { width: 18px; height: 18px; }
+  .arr-pos { flex: 0 0 22px; text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .arr-name { flex: 1 1 auto; min-width: 0; padding-left: 6px; line-height: 1.2; }
+  .arr-name b { display: block; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .arr-name small { display: block; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .arr-step { flex: 0 0 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--surface); color: var(--ink); cursor: pointer; padding: 0; }
+  .arr-step svg { width: 16px; height: 16px; }
+  .arr-step:disabled { opacity: .3; cursor: default; }
+  .arr-grip:focus-visible, .arr-step:focus-visible, .arr-quick button:focus-visible { outline: 2px solid var(--claret); outline-offset: 1px; }
   .tabs .ico { display: none; }
 
   /* ---- computers and tablets: title + tabs in a bar that stays at the top ---- */
@@ -492,10 +519,6 @@
   .tc-box > summary .t { font-family: "Instrument Serif", Georgia, serif; font-size: 21px; }
   .tc-box > summary .s { flex: 1 1 auto; font-size: 12.5px; color: var(--muted); }
   .tc-box[open] > summary .chev { transform: rotate(-135deg) translateY(-2px); }
-  .tc-warn { font-size: 13.5px; color: var(--ink); }
-  .tc-warn p { margin: 6px 0 4px; color: var(--muted); }
-  .tc-warn ul { margin: 0; padding-left: 18px; }
-  .tc-warn li { margin: 2px 0; }
   .tc-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 22px; }
   /* Live preview: one card that stays on screen while you change the settings. */
   .tc-design { margin-top: 8px; }
@@ -656,12 +679,13 @@
             <button class="btn" id="add10">10 seats</button>
             <button class="btn" id="add12">12 seats</button>
           </div>
+          <button class="btn" id="arrange">Arrange tables</button>
           <button class="btn accent" id="autoseat">Seat everyone left</button>
         </div>
         <details class="howto"><summary>How seating works</summary><p>Drag a party onto a seat and everyone with them comes along.
           Drag one seat to move just that person, or a name under a table to move that group. On a phone, press and hold before
           dragging, or just tap a seat to pick who sits there. Gold ring = kid or infant.
-          Tap a table's name to rename it or change its number of seats.</p></details>
+          Tap a table's name to rename it or change its number of seats. <b>Arrange tables</b> changes the order the tables are listed in.</p></details>
         <details class="hallmap" id="hallmap" open>
           <summary><span class="t">Hall plan</span><span class="s" id="hall-sub"></span><span class="chev" aria-hidden="true"></span></summary>
           <div id="hallbox"></div>
@@ -715,10 +739,6 @@
           <button class="btn accent" id="tc-pdf">Download PDF</button>
         </div>
       </div>
-      <details class="tc-box" id="tc-warnbox" hidden open>
-        <summary><span class="t">Check before printing</span><span class="s" id="tc-warn-sub"></span><span class="chev" aria-hidden="true"></span></summary>
-        <div class="tc-warn" id="tc-warn"></div>
-      </details>
       <details class="tc-box" id="tc-designbox">
         <summary><span class="t">Design</span><span class="s">Fonts, colours, sizes, your own background image</span><span class="chev" aria-hidden="true"></span></summary>
         <div class="tc-design">
@@ -1322,6 +1342,7 @@ function tableMenu(t) {
     } else {
       option(box, 'Put on the hall plan', 'Choose its spot in the hall', () => { close(); placeTableMenu(t); });
     }
+    if (tables.length > 1) option(box, 'Change its place in the list', 'Now ' + (tables.indexOf(t) + 1) + ' of ' + tables.length, () => { close(); arrangeTables(t.id); });
     option(box, 'Change number of seats', 'Now ' + plural(t.seats.length, 'seat', 'seats'), () => {
       close();
       const v = prompt('Seats at ' + t.name, String(t.seats.length));
@@ -1334,6 +1355,122 @@ function tableMenu(t) {
     });
   });
 }
+
+/* Arrange tables: the order of the table list (and of "Seat everyone left" and the printed lists).
+   Rows are dragged by the grip or stepped with the arrows; every change is saved straight away. */
+const ICON = {
+  grip: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="7" cy="5" r="1.5"/><circle cx="13" cy="5" r="1.5"/><circle cx="7" cy="10" r="1.5"/><circle cx="13" cy="10" r="1.5"/><circle cx="7" cy="15" r="1.5"/><circle cx="13" cy="15" r="1.5"/></svg>',
+  up: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5-5 5 5"/></svg>',
+  down: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>'
+};
+function arrangeTables(focusId) {
+  if (tables.length < 2) { toast('Add at least two tables first'); return; }
+  sheet('Arrange tables', (box) => {
+    box.classList.add('arr');
+    box.appendChild(make('p', 'arr-hint', 'Drag a table by its dots, or use the arrows. Saved as you go.'));
+    const quick = make('div', 'arr-quick');
+    quick.appendChild(make('span', null, 'Quick sort'));
+    const list = make('ol', 'arr-list');
+    const rows = () => [...list.children];
+    const renumber = () => rows().forEach((li, i, all) => {
+      li.querySelector('.arr-pos').textContent = i + 1;
+      li.querySelector('.up').disabled = i === 0;
+      li.querySelector('.down').disabled = i === all.length - 1;
+    });
+    // The list on screen is the order: put the tables in it (anything new since the sheet opened goes last) and save.
+    const commit = () => {
+      const pos = {};
+      rows().forEach((li, i) => { pos[li.dataset.id] = i; });
+      const at = (t) => t.id in pos ? pos[t.id] : 1e6;
+      const before = tables.map(t => t.id).join();
+      tables.sort((a, b) => at(a) - at(b));
+      renumber();
+      if (tables.map(t => t.id).join() !== before) { save(); render(); }
+    };
+    const sortBy = (label, cmp) => {
+      const b = make('button', null, label);
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        const byId = {};
+        tables.forEach(t => { byId[t.id] = t; });
+        rows().filter(li => byId[li.dataset.id]).sort((x, y) => cmp(byId[x.dataset.id], byId[y.dataset.id])).forEach(li => list.appendChild(li));
+        commit();
+        list.scrollTop = 0;
+      });
+      quick.appendChild(b);
+    };
+    sortBy('By name', (a, b) => a.name.localeCompare(b.name, 'hr', { numeric: true, sensitivity: 'base' }));
+    if (tables.some(t => spotById(t.spot))) sortBy('By number on the hall plan', byTableOrder);
+    box.appendChild(quick);
+
+    tables.forEach(t => {
+      const li = make('li', 'arr-row' + (t.id === focusId ? ' here' : ''));
+      li.dataset.id = t.id;
+      const grip = make('button', 'arr-grip');
+      grip.type = 'button'; grip.innerHTML = ICON.grip; grip.setAttribute('aria-label', 'Drag to move ' + t.name);
+      const name = make('span', 'arr-name');
+      const n = t.seats.length, h = spotById(t.spot);
+      name.append(make('b', null, t.name), make('small', null, (n - freeCount(t)) + ' / ' + n + ' seats' + (h ? ' · ' + spotName(h).toLowerCase() : '')));
+      const step = (cls, icon, label, dir) => {
+        const b = make('button', 'arr-step ' + cls);
+        b.type = 'button'; b.innerHTML = icon; b.setAttribute('aria-label', label + ' ' + t.name);
+        b.addEventListener('click', () => {
+          const all = rows(), i = all.indexOf(li), j = i + dir;
+          if (j < 0 || j >= all.length) return;
+          list.insertBefore(li, dir < 0 ? all[j] : all[j].nextSibling);
+          commit();
+          li.scrollIntoView({ block: 'nearest' });
+          (b.disabled ? li.querySelector(dir < 0 ? '.down' : '.up') : b).focus({ preventScroll: true });
+        });
+        return b;
+      };
+      li.append(grip, make('span', 'arr-pos'), name, step('up', ICON.up, 'Move up', -1), step('down', ICON.down, 'Move down', 1));
+      list.appendChild(li);
+
+      // Dragging: the row follows the finger, the others slide out of its way, and the list scrolls near its edges.
+      grip.addEventListener('pointerdown', (e) => {
+        if (e.button || list.classList.contains('sorting')) return;
+        e.preventDefault();
+        const all = rows(), from = all.indexOf(li), last = all.length - 1;
+        const H = all.length > 1 ? all[1].offsetTop - all[0].offsetTop : li.offsetHeight;
+        const y0 = e.clientY, s0 = list.scrollTop;
+        let y = y0, to = from, raf = 0;
+        try { grip.setPointerCapture(e.pointerId); } catch (err) {}
+        list.classList.add('sorting'); li.classList.add('lift');
+        const lay = () => {
+          const dy = Math.max(-from * H, Math.min((last - from) * H, y - y0 + list.scrollTop - s0));
+          to = Math.max(0, Math.min(last, from + Math.round(dy / H)));
+          li.style.transform = 'translateY(' + dy + 'px)';
+          all.forEach((r, k) => {
+            const shift = r === li ? 0 : k > from && k <= to ? -1 : k < from && k >= to ? 1 : 0;
+            if (r !== li) r.style.transform = shift ? 'translateY(' + shift * H + 'px)' : '';
+            r.querySelector('.arr-pos').textContent = (r === li ? to : k + shift) + 1;   // numbers follow while you drag
+          });
+        };
+        const tick = () => {
+          const b = list.getBoundingClientRect(), edge = 44;
+          const v = y < b.top + edge ? -Math.ceil((b.top + edge - y) / 5) : y > b.bottom - edge ? Math.ceil((y - (b.bottom - edge)) / 5) : 0;
+          if (v) { list.scrollTop += Math.max(-14, Math.min(14, v)); lay(); }
+          raf = requestAnimationFrame(tick);
+        };
+        const move = (ev) => { y = ev.clientY; lay(); };
+        const end = () => {
+          cancelAnimationFrame(raf);
+          grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', end); grip.removeEventListener('pointercancel', end);
+          list.classList.remove('sorting'); li.classList.remove('lift');
+          all.forEach(r => { r.style.transform = ''; });
+          if (to !== from) { list.insertBefore(li, to > from ? all[to].nextSibling : all[to]); commit(); } else renumber();
+        };
+        grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+        raf = requestAnimationFrame(tick);
+      });
+    });
+    box.appendChild(list);
+    renumber();
+    if (focusId) requestAnimationFrame(() => { const li = list.querySelector('.here'); if (li) li.scrollIntoView({ block: 'center' }); });
+  });
+}
+$('arrange').addEventListener('click', () => arrangeTables());
 
 /* The venue's floor plan ("16 V + 2 M + S"): every table with its number, seats and spot in the hall.
    x / y are positions on the drawing; kind keeps "Seat everyone left" away from the special tables. */
@@ -1831,6 +1968,7 @@ function renderTables() {
   const wrapEl = $('tables');
   wrapEl.innerHTML = '';
   if (!tables.length) wrapEl.appendChild(make('div', 'empty', 'No tables yet. Add tables above, or tap a spot on the hall plan.'));
+  $('arrange').hidden = tables.length < 2;
   renderHallMap();
 
   tables.forEach(t => {
@@ -3065,19 +3203,6 @@ addEventListener('resize', () => { if (view === 'cards') renderCardPreview(); })
 function renderCards() {
   buildCardForm();
   renderCardPreview();
-  // Names worth fixing before printing (placeholders, missing names).
-  const issues = [];
-  cardTables().forEach(t => cardPeople(t).forEach(p => { if (p.warn) issues.push(t.name + ': ' + p.name + ' ' + p.warn); }));
-  const unseated = activeGuests().flatMap(party).filter(p => !seatOf(p.id)).length;
-  const box = $('tc-warn'); box.innerHTML = '';
-  if (unseated) box.appendChild(make('p', null, plural(unseated, 'guest is', 'guests are') + ' not seated yet, so they are not on any card.'));
-  if (issues.length) {
-    box.appendChild(make('p', null, 'These names will be printed as they are. Fix them in the Guests tab (also add č, ć, š, ž where needed):'));
-    const ul = make('ul'); issues.slice(0, 40).forEach(i => ul.appendChild(make('li', null, i))); box.appendChild(ul);
-    if (issues.length > 40) box.appendChild(make('p', null, '…and ' + (issues.length - 40) + ' more.'));
-  }
-  $('tc-warnbox').hidden = !unseated && !issues.length;
-  $('tc-warn-sub').textContent = issues.length ? plural(issues.length, 'name', 'names') + ' to check' : '';
 }
 $('tc-back').addEventListener('click', () => setView('tables'));
 $('tc-print').addEventListener('click', async () => {
